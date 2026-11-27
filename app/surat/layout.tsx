@@ -1,13 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navItems = [
-  { href: "/kependudukan", label: "Dashboard", icon: "LayoutDashboard" },
-  { href: "/kependudukan/penduduk", label: "Penduduk", icon: "Users" },
-  { href: "/kependudukan/mutasi", label: "Mutasi", icon: "Share2" },
+  { href: "/surat", label: "Daftar Surat", icon: "FileText" },
+  { href: "/surat/buat", label: "Buat Surat", icon: "Edit3" },
 ];
 
-export default function KependudukanLayout({
+export default function SuratLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -20,16 +21,17 @@ export default function KependudukanLayout({
       <aside className="w-64 bg-slate-900 text-white hidden md:flex flex-col">
         <div className="p-6 border-b border-slate-800">
           <h1 className="text-xl font-bold flex items-center gap-2">
-            <span className="text-blue-400">🏘️</span> Nagari
+            <span className="text-blue-400">📄</span> Administrasi Surat
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Digitalisasi Kependudukan
+            Penerbitan Surat Resmi Desa
           </p>
         </div>
 
         <nav className="flex-1 px-4 space-y-1">
           {navItems.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+            const isActive =
+              pathname === item.href || pathname.startsWith(item.href + "/");
             return (
               <Link
                 key={item.href}

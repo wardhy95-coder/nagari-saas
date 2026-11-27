@@ -22,7 +22,9 @@ export async function withTenant<T>(
 ): Promise<T> {
   return await db.transaction(async (tx) => {
     if (tenantId) {
-      await tx.execute(sql`SET LOCAL app.current_tenant_id = ${tenantId}`);
+      // SET LOCAL tidak mendukung parameter binding di PostgreSQL,
+      // sehingga nilai UUID di-inline langsung (aman karena format UUID).
+      await tx.execute((`SET LOCAL app.current_tenant_id = '${tenantId}'`) as any);
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return await operation(tx as any);

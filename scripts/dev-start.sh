@@ -46,11 +46,15 @@ load_env() {
     warn "File .env tidak ditemukan. Menggunakan nilai default dari .env.example"
   fi
   if [[ -n "${DATABASE_URL:-}" ]]; then
-    DB_USER=$(echo "${DATABASE_URL}" | sed -n 's/.*:\/\///([^:]*):.*/\1/p')
-    DB_PASSWORD=$(echo "${DATABASE_URL}" | sed -n 's/.*:\/\/[^:]*:([^@]*)@.*/\1/p')
-    DB_HOST=$(echo "${DATABASE_URL}" | sed -n 's/.*@([^:]*):.*/\1/p')
-    DB_PORT=$(echo "${DATABASE_URL}" | sed -n 's/.*:([0-9]*)\/.*/\1/p')
-    DB_NAME=$(echo "${DATABASE_URL}" | sed -n 's/.*\/([^?]*).*/\1/p')
+    if [[ "${DATABASE_URL}" =~ ^[^:]+://([^:@]+):([^@]*)@([^:/]+)(:([0-9]+))?/([^?]+)(\?.*)?$ ]]; then
+      DB_USER="${BASH_REMATCH[1]}"
+      DB_PASSWORD="${BASH_REMATCH[2]}"
+      DB_HOST="${BASH_REMATCH[3]}"
+      if [[ -n "${BASH_REMATCH[5]:-}" ]]; then DB_PORT="${BASH_REMATCH[5]}"; fi
+      DB_NAME="${BASH_REMATCH[6]}"
+    else
+      warn "Format DATABASE_URL tidak dikenali; menggunakan nilai database dari konfigurasi fallback."
+    fi
   fi
   APP_PORT="${PORT:-${APP_PORT}}"
 }

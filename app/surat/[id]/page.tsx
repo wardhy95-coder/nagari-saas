@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { getSuratById, approveSurat, printSurat } from "./actions";
+import { getSuratById, approveSurat, printSurat } from "../actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 

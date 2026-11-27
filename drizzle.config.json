@@ -1,0 +1,10 @@
+{
+  "schema": "./db/schema/index.ts",
+  "out": "./drizzle/meta",
+  "dialect": "postgresql",
+  "dbCredentials": {
+    "url": "postgresql://user:password@localhost:5432/nagari_saas?sslmode=disable"
+  },
+  "verbose": true,
+  "strict": true
+}

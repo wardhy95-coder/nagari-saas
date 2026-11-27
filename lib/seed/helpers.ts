@@ -2,7 +2,7 @@ import { db } from "@/db/index";
 import {
   user as authUser,
   account as authAccount,
-} from "@/db/schema";
+} from "@/db/schema/auth-schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 

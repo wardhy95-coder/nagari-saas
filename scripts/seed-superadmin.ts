@@ -6,10 +6,9 @@ import {
   peran,
   izin,
   pengguna,
-  user as authUser,
-  account as authAccount,
   logAktivitas,
 } from "@/db/schema";
+import { user as authUser, account as authAccount } from "@/db/schema/auth-schema";
 import bcrypt from "bcryptjs";
 import { PERMISSION } from "@/lib/rbac";
 

@@ -1,6 +1,6 @@
 import { Users, FileText, ShieldAlert, Clock } from "lucide-react";
 
-export default function KependudukanDashboard() {
+export default function KependudukanDashboardPage() {
   const stats = [
     {
       title: "Total Penduduk",
