@@ -47,14 +47,18 @@ export async function getMutasiList(
         .select({
           id: mutasiPenduduk.id,
           pendudukId: mutasiPenduduk.pendudukId,
+          nikMasked: penduduk.nikMasked,
+          namaLengkap: penduduk.namaLengkap,
           jenisMutasi: mutasiPenduduk.jenisMutasi,
           tanggalMutasi: mutasiPenduduk.tanggalMutasi,
           alamatAsal: mutasiPenduduk.alamatAsal,
           alamatTujuan: mutasiPenduduk.alamatTujuan,
           keterangan: mutasiPenduduk.keterangan,
+          buktiFileUrl: mutasiPenduduk.buktiFileUrl,
           createdAt: mutasiPenduduk.createdAt,
         })
         .from(mutasiPenduduk)
+        .leftJoin(penduduk, eq(mutasiPenduduk.pendudukId, penduduk.id))
         .where(and(...conditions))
         .orderBy(desc(mutasiPenduduk.createdAt))
         .limit(pageSize)
@@ -121,10 +125,11 @@ export async function createMutasi(values: MutasiFormValues, buktiFile?: File) {
         tenantId,
         pendudukId: values.pendudukId,
         jenisMutasi: values.jenisMutasi,
-        tanggalMutasi: values.tanggalMutasi ?? new Date().toISOString(),
+        tanggalMutasi: values.tanggalMutasi ?? new Date().toISOString().slice(0, 10),
         alamatAsal: values.alamatAsal ?? null,
         alamatTujuan: values.alamatTujuan ?? null,
         keterangan: values.keterangan ?? null,
+        buktiFileUrl: buktiFileUrl ?? null,
       })
       .returning();
 

@@ -1,14 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/db/index";
-import { eq, and, isNull } from "drizzle-orm";
-import { penduduk } from "@/db/schema";
-import { withTenant } from "@/db/tenant";
 import { requireAuth } from "@/lib/auth-session";
-import { generatePendudukExcelBuffer } from "@/lib/exports/excel";
-import { generatePendudukPdfBuffer } from "@/lib/exports/pdf";
-import { logActivity } from "@/lib/auth-session";
+import { exportPendudukExcelWithAudit } from "@/lib/exports/excel";
+import { exportPendudukPdfWithAudit } from "@/lib/exports/pdf";
+import { encryptFileBuffer } from "@/lib/crypto";
 import { PERMISSION } from "@/lib/rbac";
-import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -17,45 +12,54 @@ export async function POST(req: NextRequest) {
     const auth = await requireAuth(PERMISSION.PENDUDUK_EXPORT_EXCEL);
     const tenantId = auth.tenantId;
     const actorRole = auth.role;
-    const { format, data } = await req.json();
+    const { format, data, password } = await req.json();
 
     if (!Array.isArray(data) || data.length === 0) {
       return NextResponse.json({ error: "Data kosong" }, { status: 400 });
     }
 
-    let buffer: Buffer;
-    const ext = format === "pdf" ? "pdf" : "xlsx";
-    const mime = format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-    if (format === "pdf") {
-      buffer = await generatePendudukPdfBuffer(data);
-    } else {
-      buffer = await generatePendudukExcelBuffer(data as any);
+    if (!password || typeof password !== "string" || password.length < 8) {
+      return NextResponse.json(
+        { error: "Password enkripsi wajib diisi (minimal 8 karakter)" },
+        { status: 400 }
+      );
     }
 
-    // Audit log EXPORT_EXCEL_PENDUDUK
-    const headerStore = await headers();
-    await logActivity({
-      tenantId,
-      userId: auth.pengguna.id,
-      actorRole,
-      eventType: "EXPORT_EXCEL_PENDUDUK" as any,
-      targetTable: "penduduk",
-      oldValues: null,
-      newValues: {
-        exportedCount: data.length,
-        format,
-        fileName: `penduduk_${tenantId}_${new Date().toISOString().slice(0, 10)}.${ext}`,
-      },
-      ipAddress: headerStore.get("x-forwarded-for") ?? null,
-      userAgent: headerStore.get("user-agent") ?? null,
-    });
+    const ext = format === "pdf" ? "pdf" : "xlsx";
+    const fileName = `penduduk_${tenantId}_${new Date().toISOString().slice(0, 10)}.${ext}`;
 
-    return new NextResponse(buffer, {
+    // Generate buffer (data masking NIK) + catat audit log EXPORT_EXCEL_PENDUDUK
+    let buffer: Buffer;
+    if (format === "pdf") {
+      const result = await exportPendudukPdfWithAudit({
+        tenantId,
+        actorRole,
+        userId: auth.pengguna.id,
+        data: data as any,
+        fileName,
+      });
+      buffer = result.buffer;
+    } else {
+      const result = await exportPendudukExcelWithAudit({
+        tenantId,
+        actorRole,
+        userId: auth.pengguna.id,
+        data: data as any,
+        fileName,
+      });
+      buffer = result.buffer;
+    }
+
+    // Enkripsi berkas dengan AES-256-GCM (kunci difoorkan dari password)
+    const encrypted = encryptFileBuffer(password, buffer);
+
+    return new NextResponse(encrypted, {
       status: 200,
       headers: {
-        "Content-Type": mime,
-        "Content-Disposition": `attachment; filename="penduduk_${tenantId}_${new Date().toISOString().slice(0, 10)}.${ext}"`,
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${fileName}.enc"`,
+        "X-Export-Format": ext,
+        "X-Export-Encrypted": "true",
       },
     });
   } catch (err: any) {

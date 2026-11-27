@@ -15,6 +15,7 @@ export const eventLogEnum = pgEnum("event_log_enum", [
   "DECRYPT_NIK",
   "VIEW_NIK_FULL",
   "EXPORT_EXCEL_PENDUDUK",
+  "IMPORT_EXCEL_PENDUDUK",
   "TERBIT_SURAT",
   "MUTASI_PENDUDUK",
   "LOGIN",

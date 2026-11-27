@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -12,40 +12,52 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-  Textarea,
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
   SheetFooter,
-  Switch,
 } from "@/components/ui";
 import {
   PendudukFormValues,
-  pendudukFormSchema,
+  pendudukCreateSchema,
+  pendudukUpdateSchema,
 } from "@/lib/validations/penduduk";
 import { createPenduduk, updatePenduduk } from "@/app/(kependudukan)/penduduk/actions";
-import { Plus, Save, X, Loader2 } from "lucide-react";
+import { Plus, Save, X, Loader2, ShieldAlert } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 interface FormPendudukProps {
   tenantId: string;
+  options: {
+    subWilayah: { id: string; nama: string; jenis: string }[];
+    rt: { id: string; nomorRt: string; nama: string }[];
+    rw: { id: string; nomorRw: string; nama: string }[];
+    keluarga: { id: string; noKkMasked: string | null; alamat: string | null }[];
+    suku: string[];
+  };
+  open?: boolean;
+  onClose?: () => void;
   onSuccess?: () => void;
-  initialData?: Partial<PendudukFormValues> & { id: string };
+  initialData?: any;
 }
 
 export function FormPenduduk({
   tenantId,
+  options,
+  open = false,
+  onClose,
   onSuccess,
   initialData,
 }: FormPendudukProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isOpen, setIsOpen] = useState(!!initialData);
   const { toast } = useToast();
+  const [isOpen, setIsOpen] = useState(!!open);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const schema = initialData ? pendudukUpdateSchema : pendudukCreateSchema;
 
   const form = useForm<PendudukFormValues>({
-    resolver: zodResolver(pendudukFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       nik: "",
       noKk: "",
@@ -68,11 +80,18 @@ export function FormPenduduk({
     },
   });
 
+  useEffect(() => {
+    setIsOpen(!!open);
+  }, [open]);
+
   async function onSubmit(values: PendudukFormValues) {
     setIsSubmitting(true);
     try {
       if (initialData) {
-        await updatePenduduk(initialData.id, values);
+        await updatePenduduk(
+          initialData.id,
+          values as Partial<PendudukFormValues>
+        );
         toast({
           title: "Berhasil",
           description: "Data penduduk berhasil diperbarui.",
@@ -98,26 +117,96 @@ export function FormPenduduk({
     }
   }
 
+  const isEdit = !!initialData;
+
   return (
-    <>
-      <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetTrigger asChild>
-          <Button variant="outline">
-            {initialData ? "Edit Penduduk" : "Tambah Penduduk"}
-            <Plus className="ml-2 h-4 w-4" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{initialData ? "Edit Penduduk" : "Tambah Penduduk"}</SheetTitle>
-          </SheetHeader>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-4">
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+      <SheetTrigger asChild>
+        <Button variant="outline" disabled={isSubmitting}>
+          {isEdit ? "Edit Penduduk" : "Tambah Penduduk"}
+          <Plus className="ml-2 h-4 w-4" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>{isEdit ? "Edit Penduduk" : "Tambah Penduduk"}</SheetTitle>
+        </SheetHeader>
+        {isEdit && (
+          <div className="flex items-center gap-2 p-2 bg-blue-50 rounded-lg text-xs text-blue-800">
+            <ShieldAlert className="w-3 h-3 mr-1" />
+            <span>
+              NIK terenkripsi tidak dapat diubah dari sini. NIK saat ini:{" "}
+              <span className="font-mono font-medium">{initialData?.nikMasked}</span>
+            </span>
+          </div>
+        )}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {!isEdit && (
+                <div className="space-y-1">
+                  <Label>NIK *</Label>
+                  <Input
+                    {...form.register("nik")}
+                    type="text"
+                    maxLength={16}
+                    placeholder="16 digit angka"
+                    className={form.formState.errors.nik ? "border-red-500" : ""}
+                  />
+                  {form.formState.errors.nik && (
+                    <span className="text-xs text-red-600">
+                      {form.formState.errors.nik.message}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="space-y-1">
+                <Label>No. KK</Label>
+                <Input
+                  {...form.register("noKk")}
+                  type="text"
+                  maxLength={16}
+                  placeholder="16 digit angka"
+                />
+                {form.formState.errors.noKk && (
+                  <span className="text-xs text-red-600">
+                    {form.formState.errors.noKk.message}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-1">
+                <Label>Nama Lengkap *</Label>
+                <Input
+                  {...form.register("namaLengkap")}
+                  placeholder="Nama lengkap"
+                  className={form.formState.errors.namaLengkap ? "border-red-500" : ""}
+                />
+                {form.formState.errors.namaLengkap && (
+                  <span className="text-xs text-red-600">
+                    {form.formState.errors.namaLengkap.message}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-1">
+                <Label>Jenis Kelamin *</Label>
+                <Select {...form.register("jenisKelamin")}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="LAKI_LAKI">Laki-Laki</SelectItem>
+                    <SelectItem value="PEREMPUAN">Perempuan</SelectItem>
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.jenisKelamin && (
+                  <span className="text-xs text-red-600">
+                    {form.formState.errors.jenisKelamin.message}
+                  </span>
+                )}
+              </div>
               <div className="space-y-1">
                 <Label>Tempat Lahir</Label>
                 <Input {...form.register("tempatLahir")} placeholder="Tempat lahir" />
               </div>
-
               <div className="space-y-1">
                 <Label>Tanggal Lahir</Label>
                 <Input
@@ -125,8 +214,15 @@ export function FormPenduduk({
                   type="date"
                   className={form.formState.errors.tanggalLahir ? "border-red-500" : ""}
                 />
+                {form.formState.errors.tanggalLahir && (
+                  <span className="text-xs text-red-600">
+                    {form.formState.errors.tanggalLahir.message}
+                  </span>
+                )}
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="space-y-1">
                 <Label>Agama</Label>
                 <Select {...form.register("agama")}>
@@ -144,9 +240,7 @@ export function FormPenduduk({
                   </SelectContent>
                 </Select>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1">
                 <Label>Pendidikan</Label>
                 <Select {...form.register("pendidikan")}>
@@ -158,7 +252,12 @@ export function FormPenduduk({
                     <SelectItem value="SD">SD</SelectItem>
                     <SelectItem value="SMP">SMP</SelectItem>
                     <SelectItem value="SMA">SMA</SelectItem>
+                    <SelectItem value="D1">D1</SelectItem>
+                    <SelectItem value="D2">D2</SelectItem>
+                    <SelectItem value="D3">D3</SelectItem>
                     <SelectItem value="S1">S1</SelectItem>
+                    <SelectItem value="S2">S2</SelectItem>
+                    <SelectItem value="S3">S3</SelectItem>
                     <SelectItem value="LAINNYA">Lainnya</SelectItem>
                   </SelectContent>
                 </Select>
@@ -187,25 +286,6 @@ export function FormPenduduk({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1">
-            <SheetFooter>
-              <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
-                Batal
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="mr-2 h-4 w-4" />
-                )}
-                Simpan
-              </Button>
-            </SheetFooter>
-          </form>
-        </SheetContent>
-      </Sheet>
-    </>
-  );
-}
                 <Label>Hubungan Keluarga</Label>
                 <Select {...form.register("hubunganKeluarga")}>
                   <SelectTrigger>
@@ -240,67 +320,92 @@ export function FormPenduduk({
                 </Select>
               </div>
             </div>
-        </SheetTrigger>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{initialData ? "Edit Penduduk" : "Tambah Penduduk"}</SheetTitle>
-          </SheetHeader>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label>NIK *</Label>
-                <Input
-                  {...form.register("nik")}
-                  type="text"
-                  maxLength={16}
-                  placeholder="16 digit"
-                  className={form.formState.errors.nik ? "border-red-500" : ""}
-                />
-                {form.formState.errors.nik && (
-                  <span className="text-xs text-red-600">{form.formState.errors.nik.message}</span>
-                )}
-              </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="space-y-1">
-                <Label>No. KK</Label>
-                <Input
-                  {...form.register("noKk")}
-                  type="text"
-                  maxLength={16}
-                  placeholder="16 digit"
-                  className={form.formState.errors.noKk ? "border-red-500" : ""}
-                />
-                {form.formState.errors.noKk && (
-                  <span className="text-xs text-red-600">{form.formState.errors.noKk.message}</span>
-                )}
-              </div>
-
-              <div className="space-y-1">
-                <Label>Nama Lengkap *</Label>
-                <Input
-                  {...form.register("namaLengkap")}
-                  placeholder="Nama lengkap"
-                  className={form.formState.errors.namaLengkap ? "border-red-500" : ""}
-                />
-                {form.formState.errors.namaLengkap && (
-                  <span className="text-xs text-red-600">{form.formState.errors.namaLengkap.message}</span>
-                )}
-              </div>
-
-              <div className="space-y-1">
-                <Label>Jenis Kelamin *</Label>
-                <Select
-                  {...form.register("jenisKelamin")}
-                >
+                <Label>Keluarga (No KK)</Label>
+                <Select {...form.register("keluargaId")}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Pilih keluarga" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="LAKI_LAKI">Laki-Laki</SelectItem>
-                    <SelectItem value="PEREMPUAN">Perempuan</SelectItem>
+                    <SelectItem value="">Tidak terikat</SelectItem>
+                    {options.keluarga.map((k) => (
+                      <SelectItem key={k.id} value={k.id}>
+                        {k.noKkMasked ?? "-"} - {k.alamat ?? "-"}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                {form.formState.errors.jenisKelamin && (
-                  <span className="text-xs text-red-600">{form.formState.errors.jenisKelamin.message}</span>
-                )}
               </div>
+
+              <div className="space-y-1">
+                <Label>RT</Label>
+                <Select {...form.register("rtId")}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih RT" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">-</SelectItem>
+                    {options.rt.map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        RT {r.nomorRt}{r.nama ? ` - ${r.nama}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label>RW</Label>
+                <Select {...form.register("rwId")}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih RW" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">-</SelectItem>
+                    {options.rw.map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        RW {r.nomorRw}{r.nama ? ` - ${r.nama}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label>Jorong / Dusun</Label>
+                <Select {...form.register("subWilayahId")}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih sub-wilayah" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">-</SelectItem>
+                    {options.subWilayah.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.nama} ({s.jenis})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <SheetFooter>
+              <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="mr-2 h-4 w-4" />
+                )}
+                Simpan
+              </Button>
+            </SheetFooter>
+          </form>
+        </SheetContent>
+      </Sheet>
+    );
+  }

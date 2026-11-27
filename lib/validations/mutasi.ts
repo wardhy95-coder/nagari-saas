@@ -5,7 +5,7 @@ export const mutasiFormSchema = z.object({
   jenisMutasi: z.enum(["LAHIR", "MATI", "PINDAH_KELUAR", "DATANG"], {
     required_error: "Jenis mutasi wajib dipilih",
   }),
-  tanggalMutasi: z.string().datetime({ offset: true }).optional(),
+  tanggalMutasi: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD").optional(),
   alamatAsal: z.string().optional(),
   alamatTujuan: z.string().optional(),
   keterangan: z.string().optional(),

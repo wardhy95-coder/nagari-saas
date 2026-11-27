@@ -13,7 +13,7 @@ export const noKkSchema = z
 
 export const tanggalLahirSchema = z
   .string()
-  .datetime({ offset: true })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
   .optional();
 
 export const pendudukFormSchema = z.object({
@@ -67,6 +67,12 @@ export const pendudukFormSchema = z.object({
 });
 
 export type PendudukFormValues = z.infer<typeof pendudukFormSchema>;
+
+/**
+ * Skema untuk edit: NIK tidak boleh diubah melalui formulir edit
+ * (NIK terenkripsi diubah hanya melalui alur terpisah / hapus & daftar ulang).
+ */
+export const pendudukUpdateSchema = pendudukFormSchema.partial().omit({ nik: true });
 
 export const pendudukSearchSchema = z.object({
   q: z.string().optional(), // pencarian NIK atau Nama

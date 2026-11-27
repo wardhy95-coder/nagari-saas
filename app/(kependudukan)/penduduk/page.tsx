@@ -1,8 +1,32 @@
+import { headers } from "next/headers";
 import { DataGridPenduduk } from "@/components/kependudukan/DataGridPenduduk";
 import { FormPenduduk } from "@/components/kependudukan/FormPenduduk";
+import { getPendudukFilterOptions } from "@/app/(kependudukan)/penduduk/actions";
 
-export default function PendudukPage() {
-  const tenantId = "tenant-placeholder"; // diisi oleh middleware / server component wrapper
+export default async function PendudukPage() {
+  const headerStore = await headers();
+  const tenantId = headerStore.get("x-tenant-id");
+
+  if (!tenantId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 text-slate-600">
+        <div className="max-w-md">
+          <h2 className="text-lg font-bold text-slate-900 mb-2">
+            Tenant tidak terdeteksi
+          </h2>
+          <p className="text-sm">
+            Akses melalui subdomain desa, contoh{" "}
+            <code className="font-mono text-slate-400">
+              sungaipua.localhost:3000
+            </code>
+            .
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const options = await getPendudukFilterOptions(tenantId);
 
   return (
     <div className="space-y-6">
@@ -13,10 +37,10 @@ export default function PendudukPage() {
             Kelola data kependudukan desa/nagari dengan isolasi multi-tenant.
           </p>
         </div>
-        <FormPenduduk tenantId={tenantId} />
+        <FormPenduduk tenantId={tenantId} options={options} />
       </div>
 
-      <DataGridPenduduk tenantId={tenantId} />
+      <DataGridPenduduk tenantId={tenantId} options={options} />
     </div>
   );
 }

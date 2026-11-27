@@ -48,6 +48,58 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+  const [searchQuery, setSearchQuery] = useState(initialParams?.q ?? "");
+  const [subWilayahFilter, setSubWilayahFilter] = useState(
+    initialParams?.subWilayahId ?? ""
+  );
+  const [sukuFilter, setSukuFilter] = useState(initialParams?.suku ?? "");
+  const [statusHidupFilter, setStatusHidupFilter] = useState(
+    initialParams?.statusHidup ?? ""
+  );
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [sorting, setSorting] = useState<SortingState>([]);
+
+  const [data, setData] = useState<any[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+
+  const [canCreate, setCanCreate] = useState<boolean | null>(null);
+  const [canUpdate, setCanUpdate] = useState<boolean | null>(null);
+  const [canDelete, setCanDelete] = useState<boolean | null>(null);
+  const [canDecryptNik, setCanDecryptNik] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const { getCurrentSession } = await import("@/lib/auth-session");
+        const { hasPermission } = await import("@/lib/rbac");
+        const session = await getCurrentSession();
+        const role = session?.user?.role as string | undefined;
+        const may = (permission: string) =>
+          !!role && hasPermission(role as any, permission);
+        if (mounted) {
+          setCanCreate(may(PERMISSION.PENDUDUK_CREATE));
+          setCanUpdate(may(PERMISSION.PENDUDUK_UPDATE));
+          setCanDelete(may(PERMISSION.PENDUDUK_DELETE));
+          setCanDecryptNik(may(PERMISSION.PENDUDUK_DECRYPT_NIK));
+        }
+      } catch {
+        if (mounted) {
+          setCanCreate(false);
+          setCanUpdate(false);
+          setCanDelete(false);
+          setCanDecryptNik(false);
+        }
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const res = await getPendudukList(tenantId, {
@@ -79,6 +131,16 @@ import {
     fetchData();
   }, [fetchData]);
 
+  const subWilayahMap = useMemo(
+    () =>
+      Object.fromEntries(options.subWilayah.map((s) => [s.id, s.nama])),
+    [options.subWilayah]
+  );
+  const rtMap = useMemo(
+    () => Object.fromEntries(options.rt.map((r) => [r.id, r.nomorRt])),
+    [options.rt]
+  );
+
   const columns: ColumnDef<any>[] = useMemo(
     () => [
       {
@@ -86,52 +148,36 @@ import {
         header: "NIK",
         cell: ({ row }: { row: any }) => {
           const original = row.original;
+          const mayDecrypt = canDecryptNik === null ? null : canDecryptNik;
           return (
             <div className="flex items-center gap-2">
               <span className="font-mono text-sm text-slate-700">
                 {original.nikMasked ?? "-"}
               </span>
-              {viewingNik?.pendudukId === original.id && viewingNik?.nikUtuh ? (
-                <>
-                  <span className="ml-2 text-xs font-medium text-green-600 bg-green-50 px-2 py-0.5 rounded">
-                    {viewingNik.nikUtuh}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setViewingNik(null);
-                    }}
-                  >
-                    Tutup
-                  </Button>
-                </>
-              ) : (
-                <CanI
-                  I={PERMISSION.PENDUDUK_DECRYPT_NIK}
-                  a="lihat NIK utuh"
-                  fallback={
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled
-                      className="opacity-50 cursor-not-allowed"
-                    >
-                      Lihat NIK
-                    </Button>
+              {mayDecrypt === null ? (
+              {mayDecrypt ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setOpenViewNik({
+                      pendudukId: original.id,
+                      namaLengkap: original.namaLengkap,
+                    })
                   }
                 >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      handleViewNik(original.id, original.namaLengkap)
-                    }
-                  >
-                    <Eye className="w-3 h-3 mr-1" /> Lihat NIK
-                  </Button>
-                </CanI>
+                  <Eye className="w-3 h-3 mr-1" /> Lihat NIK
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled
+                  className="opacity-50 cursor-not-allowed"
+                  title="Tidak memiliki izin dekripsi NIK"
+                >
+                  Lihat NIK
+                </Button>
               )}
             </div>
           );
@@ -150,7 +196,11 @@ import {
         accessorKey: "jenisKelamin",
         header: "Jenis Kelamin",
         cell: ({ row }: { row: any }) => (
-          <Badge variant={row.original.jenisKelamin === "LAKI_LAKI" ? "blue" : "pink"}>
+          <Badge
+            variant={
+              row.original.jenisKelamin === "LAKI_LAKI" ? "blue" : "pink"
+            }
+          >
             {row.original.jenisKelamin === "LAKI_LAKI" ? "Laki-Laki" : "Perempuan"}
           </Badge>
         ),
@@ -161,7 +211,11 @@ import {
         cell: ({ row }: { row: any }) => {
           const status = row.original.statusHidup;
           const variant =
-            status === "HIDUP" ? "green" : status === "MENINGGAL" ? "red" : "yellow";
+            status === "HIDUP"
+              ? "green"
+              : status === "MENINGGAL"
+              ? "red"
+              : "yellow";
           return <Badge variant={variant}>{status}</Badge>;
         },
       },
@@ -175,6 +229,22 @@ import {
         ),
       },
       {
+        accessorKey: "wilayah",
+        header: "Wilayah",
+        cell: ({ row }: { row: any }) => {
+          const original = row.original;
+          const parts = [
+            original.subWilayahId ? subWilayahMap[original.subWilayahId] : null,
+            original.rtId ? `RT ${rtMap[original.rtId] ?? "-"}` : null,
+          ].filter(Boolean);
+          return (
+            <span className="text-sm text-slate-600">
+              {parts.join(" • ") || "-"}
+            </span>
+          );
+        },
+      },
+      {
         accessorKey: "createdAt",
         header: "Daftar",
         cell: ({ row }: { row: any }) => {
@@ -182,19 +252,65 @@ import {
           return d.toLocaleDateString("id-ID");
         },
       },
+      {
+        id: "actions",
+        header: "Aksi",
+        enableSorting: false,
+        enableFiltering: false,
+        cell: ({ row }: { row: any }) => {
+          const original = row.original;
+          return (
+            <div className="flex items-center gap-1">
+              {canUpdate === null || canUpdate ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={canUpdate === false}
+                  onClick={() => {
+                    setEditData(original);
+                    setOpenForm(true);
+                  }}
+                  title="Edit penduduk"
+                >
+                  <Edit2 className="w-3 h-3" />
+                </Button>
+              ) : null}
+              {canDelete === null || canDelete ? (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={canDelete === false}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Hapus data penduduk ${original.namaLengkap}?`
+                      )
+                    ) {
+                      deletePenduduk(original.id).then(() => {
+                        toast({ title: "Berhasil", description: "Penduduk dihapus." });
+                        fetchData();
+                      });
+                    }
+                  }}
+                  title="Hapus penduduk"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              ) : null}
+            </div>
+          );
+        },
+      },
     ],
-    []
+    [
+      canUpdate,
+      canDelete,
+      options.subWilayah,
+      options.rt,
+      subWilayahMap,
+      rtMap,
+    ]
   );
-  Upload,
-  Eye,
-  EyeOff,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import {
-  getPendudukList,
-  viewNikFull,
 
   const table = useReactTable({
     data,
@@ -204,12 +320,12 @@ import {
     getPaginationRowModel: getPaginationRowModel(),
     state: {
       sorting,
-      columnFilters,
+      columnFilters: [],
       pageIndex,
       pageSize,
     },
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
+    onColumnFiltersChange: () => {},
     onPageChange: setPageIndex,
     onPageSizeChange: setPageSize,
     manualFiltering: true,
@@ -217,28 +333,66 @@ import {
     manualSorting: true,
   });
 
-  const handleViewNik = async (pendudukId: string, namaLengkap: string) => {
-    setViewingNik({ pendudukId, nikUtuh: null, error: null });
-    try {
-      const res = await viewNikFull(tenantId, pendudukId);
-      setViewingNik({ pendudukId, nikUtuh: res.nikUtuh, error: null });
-    } catch (err: any) {
-      setViewingNik({ pendudukId, nikUtuh: null, error: err.message });
-    }
+  const handleImportSuccess = () => {
+    setOpenImport(false);
+    fetchData();
+    router.refresh();
+  };
+
+  const handleExportSuccess = () => {
+    setOpenExport(false);
+  };
+
+  const handleFormSuccess = () => {
+    setOpenForm(false);
+    setEditData(null);
+    fetchData();
+    router.refresh();
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm">
-            <Plus className="w-4 h-4 mr-2" /> Tambah Penduduk
+        <div className="flex items-center gap-4">
+          {canCreate === null || canCreate ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={canCreate === false}
+              onClick={() => {
+                setEditData(null);
+                setOpenForm(true);
+              }}
+            >
+              <Plus className="w-4 h-4 mr-2" /> Tambah Penduduk
+            </Button>
+          ) : null}
+          <Button variant="outline" size="sm" onClick={() => setOpenImport(true)}>
+            Impor Excel
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setOpenExport(true)}>
+            Ekspor
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSearchQuery("");
+              setSubWilayahFilter("");
+              setSukuFilter("");
+              setStatusHidupFilter("");
+              setPageIndex(0);
+            }}
+          >
+            <RefreshCw className="w-4 h-4 mr-2" /> Reset
           </Button>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+            />
             <Input
               placeholder="Cari NIK atau Nama..."
               value={searchQuery}
@@ -251,13 +405,53 @@ import {
           </div>
 
           <Select
+            value={subWilayahFilter}
+            onValueChange={(v) => {
+              setSubWilayahFilter(v);
+              setPageIndex(0);
+            }}
+          >
+            <SelectTrigger className="w-52">
+              <SelectValue placeholder="Semua Jorong/Dusun" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Semua</SelectItem>
+              {options.subWilayah.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.nama} ({s.jenis})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={sukuFilter}
+            onValueChange={(v) => {
+              setSukuFilter(v);
+              setPageIndex(0);
+            }}
+          >
+            <SelectTrigger className="w-44">
+              <SelectValue placeholder="Semua Suku" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Semua</SelectItem>
+              {options.suku.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
             value={statusHidupFilter}
             onValueChange={(v) => {
               setStatusHidupFilter(v);
               setPageIndex(0);
             }}
           >
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-44">
               <SelectValue placeholder="Semua Status" />
             </SelectTrigger>
             <SelectContent>
@@ -268,25 +462,14 @@ import {
             </SelectContent>
           </Select>
 
-          <Button
-            onClick={() => {
-              setSearchQuery("");
-              setSubWilayahFilter("");
-              setSukuFilter("");
-              setStatusHidupFilter("");
-              setPageIndex(0);
-            }}
-            variant="outline"
-            size="sm"
-          >
-            <Filter className="w-4 h-4 mr-2" /> Reset
-          </Button>
+          </Select>
         </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <Table>
+          <ScrollArea className="max-h-[60vh]">
+            <Table>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
@@ -365,6 +548,49 @@ function ChevronDown(props: { className?: string }) {
     </svg>
   );
 }
+
+function UploadIcon(props: { className?: string }) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="21 15 4 15 9 5 4 15" />
+      <path d="M9 5L4 15" />
+      <path d="M21 15V10" />
+      <path d="M10.5 21H3.5" />
+    </svg>
+  );
+}
+
+function DownloadIcon(props: { className?: string }) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="21 9 4 9 19 4" />
+      <path d="M4 9V14" />
+      <path d="M10.5 3H3.5" />
+    </svg>
+  );
+}
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
@@ -373,6 +599,7 @@ function ChevronDown(props: { className?: string }) {
               ))}
             </TableBody>
           </Table>
+        </ScrollArea>
         </div>
 
         <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 flex items-center justify-between">
@@ -389,11 +616,37 @@ function ChevronDown(props: { className?: string }) {
         </div>
       </div>
 
-      {viewingNik && viewingNik.error && (
-        <div className="p-4 rounded-lg bg-red-50 text-red-700 text-sm border border-red-100">
-          {viewingNik.error}
-        </div>
-      )}
+      <FormPenduduk
+        tenantId={tenantId}
+        options={options}
+        open={openForm}
+        onClose={() => setOpenForm(false)}
+        onSuccess={handleFormSuccess}
+        initialData={editData}
+      />
+
+      <ImportPendudukDialog
+        tenantId={tenantId}
+        open={openImport}
+        onClose={() => setOpenImport(false)}
+        onSuccess={handleImportSuccess}
+      />
+
+      <ExportPendudukDialog
+        tenantId={tenantId}
+        data={data}
+        open={openExport}
+        onClose={() => setOpenExport(false)}
+        onSuccess={handleExportSuccess}
+      />
+
+      <ViewNikDialog
+        tenantId={tenantId}
+        pendudukId={openViewNik?.pendudukId ?? ""}
+        namaLengkap={openViewNik?.namaLengkap ?? ""}
+        open={!!openViewNik}
+        onClose={() => setOpenViewNik(null)}
+      />
 
       <Toaster />
     </div>

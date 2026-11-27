@@ -7,57 +7,104 @@ import { requireAuth } from "@/lib/auth-session";
 import { hashIdentifier, encryptPII, maskNik } from "@/lib/crypto";
 import { PERMISSION } from "@/lib/rbac";
 import { headers } from "next/headers";
+import { importRowSchema } from "@/lib/validations/import";
 
 export const dynamic = "force-dynamic";
+
+const CHUNK = 500;
+const ERROR_SAMPLE_LIMIT = 50;
 
 export async function POST(req: NextRequest) {
   try {
     const auth = await requireAuth(PERMISSION.PENDUDUK_CREATE);
     const tenantId = auth.tenantId;
     const actorRole = auth.role;
-    const { data } = await req.json();
+    const headerStore = await headers();
 
-    if (!Array.isArray(data) || data.length === 0) {
+    let body: { rows: unknown[] };
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Body JSON tidak valid" }, { status: 400 });
+    }
+
+    const rows = body.rows;
+    if (!Array.isArray(rows) || rows.length === 0) {
       return NextResponse.json({ error: "Data kosong" }, { status: 400 });
     }
 
+    const results: { row: number; ok: boolean; error?: string }[] = [];
+    const seenNik = new Set<string>(); // deteksi duplikasi NIK dalam satu berkas (HMAC-SHA256)
     let success = 0;
     let failed = 0;
 
-    // Proses dalam chunk 500 baris per transaksi RLS (Aturan: batch upsert)
-    const CHUNK = 500;
-    for (let i = 0; i < data.length; i += CHUNK) {
-      const chunk = data.slice(i, i + CHUNK);
+    // Proses per chunk 500 baris dalam satu transaksi RLS (isolasi tenant)
+    for (let i = 0; i < rows.length; i += CHUNK) {
+      const chunk = rows.slice(i, i + CHUNK);
 
       await withTenant(tenantId, async (tx) => {
-        for (const row of chunk) {
+        for (const [j, raw] of chunk.entries()) {
+          const rowNum = i + j + 1;
+
+          // 1. Validasi skema Zod per baris
+          const parsed = importRowSchema.safeParse(raw);
+          if (!parsed.success) {
+            failed += 1;
+            results.push({
+              row: rowNum,
+              ok: false,
+              error:
+                Object.values(parsed.error.flatten().fieldErrors)
+                  .flat()
+                  .join("; ") || "Validasi gagal",
+            });
+            continue;
+          }
+
+          const values = parsed.data;
+          const nikHash = hashIdentifier(values.nik);
+
+          // 2. Keunikan HMAC-SHA256 NIK dalam berkas yang sama
+          if (seenNik.has(nikHash!)) {
+            failed += 1;
+            results.push({
+              row: rowNum,
+              ok: false,
+              error: `NIK ${values.nik} duplikasi dalam berkas impor`,
+            });
+            continue;
+          }
+          seenNik.add(nikHash!);
+
+          // 3. Keunikan NIK terhadap database (blind index)
+          const existing = await tx
+            .select({ id: penduduk.id })
+            .from(penduduk)
+            .where(
+              and(eq(penduduk.nikHash, nikHash!), isNull(penduduk.deletedAt))
+            )
+            .limit(1);
+
+          if (existing.length > 0) {
+            failed += 1;
+            results.push({
+              row: rowNum,
+              ok: false,
+              error: `NIK ${values.nik} sudah terdaftar`,
+            });
+            continue;
+          }
+
+          // 4. Simpan baris (chunk upsert dalam transaksi RLS)
           try {
-            const nikHash = hashIdentifier(row.nik);
-            const nikEncrypted = encryptPII(row.nik);
-            const nikMaskedVal = maskNik(row.nik);
+            const nikEncrypted = encryptPII(values.nik);
+            const nikMaskedVal = maskNik(values.nik);
 
             let noKkHash: string | null = null;
             let noKkEncrypted: string | null = null;
-            if (row.noKk) {
-              noKkHash = hashIdentifier(row.noKk);
-              noKkEncrypted = encryptPII(row.noKk);
-            }
-
-            // Cek duplikasi NIK (blind index)
-            const existing = await tx
-              .select({ id: penduduk.id })
-              .from(penduduk)
-              .where(
-                and(
-                  eq(penduduk.nikHash, nikHash!),
-                  isNull(penduduk.deletedAt)
-                )
-              )
-              .limit(1);
-
-            if (existing.length > 0) {
-              failed++;
-              continue;
+            if (values.noKk) {
+              noKkHash = hashIdentifier(values.noKk);
+              noKkEncrypted = encryptPII(values.noKk);
             }
 
             await tx.insert(penduduk).values({
@@ -65,47 +112,62 @@ export async function POST(req: NextRequest) {
               nikHash: nikHash!,
               nikEncrypted: nikEncrypted!,
               nikMasked: nikMaskedVal!,
-              namaLengkap: row.namaLengkap,
-              jenisKelamin: row.jenisKelamin,
-              tempatLahir: row.tempatLahir ?? null,
-              tanggalLahir: row.tanggalLahir ?? null,
-              agama: row.agama ?? null,
-              pendidikan: row.pendidikan ?? null,
-              pekerjaan: row.pekerjaan ?? null,
-              statusPerkawinan: row.statusPerkawinan ?? null,
-              hubunganKeluarga: row.hubunganKeluarga ?? null,
-              suku: row.suku ?? null,
-              statusHidup: row.statusHidup ?? "HIDUP",
-              rtId: row.rtId ?? null,
-              rwId: row.rwId ?? null,
-              subWilayahId: row.subWilayahId ?? null,
+              namaLengkap: values.namaLengkap,
+              jenisKelamin: values.jenisKelamin,
+              tempatLahir: values.tempatLahir ?? null,
+              tanggalLahir: values.tanggalLahir ?? null,
+              agama: values.agama ?? null,
+              pendidikan: values.pendidikan ?? null,
+              pekerjaan: values.pekerjaan ?? null,
+              statusPerkawinan: values.statusPerkawinan ?? null,
+              hubunganKeluarga: values.hubunganKeluarga ?? null,
+              suku: values.suku ?? null,
+              statusHidup: values.statusHidup ?? "HIDUP",
+              rtId: values.rtId ?? null,
+              rwId: values.rwId ?? null,
+              subWilayahId: values.subWilayahId ?? null,
             });
 
-            success++;
-          } catch (err) {
-            failed++;
+            success += 1;
+            results.push({ row: rowNum, ok: true });
+          } catch (err: any) {
+            failed += 1;
+            results.push({
+              row: rowNum,
+              ok: false,
+              error: err.message ?? "Gagal menyimpan baris",
+            });
           }
         }
-
-        // Audit log IMPORT_EXCEL_PENDUDUK per chunk
-        await tx.insert(logAktivitas).values({
-          tenantId,
-          userId: auth.pengguna.id,
-          actorRole,
-          eventType: "IMPORT_EXCEL_PENDUDUK" as any,
-          targetTable: "penduduk",
-          oldValues: null,
-          newValues: {
-            chunkStart: i,
-            chunkSize: chunk.length,
-            successInChunk: success,
-            failedInChunk: failed,
-          },
-        });
       });
     }
 
-    return NextResponse.json({ success, failed });
+    // Audit log IMPORT_EXCEL_PENDUDUK sekali untuk seluruh pekerjaan impor
+    await withTenant(tenantId, async (tx) => {
+      await tx.insert(logAktivitas).values({
+        tenantId,
+        userId: auth.pengguna.id,
+        actorRole,
+        eventType: "IMPORT_EXCEL_PENDUDUK" as any,
+        targetTable: "penduduk",
+        oldValues: null,
+        newValues: {
+          totalRows: rows.length,
+          success,
+          failed,
+          errors: results.filter((r) => !r.ok).slice(0, ERROR_SAMPLE_LIMIT),
+        },
+        ipAddress: headerStore.get("x-forwarded-for") ?? null,
+        userAgent: headerStore.get("user-agent") ?? null,
+      });
+    });
+
+    return NextResponse.json({
+      success,
+      failed,
+      total: rows.length,
+      errors: results.filter((r) => !r.ok).slice(0, ERROR_SAMPLE_LIMIT),
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

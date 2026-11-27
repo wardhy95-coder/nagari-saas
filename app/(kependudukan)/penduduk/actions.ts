@@ -341,6 +341,21 @@ export async function viewNikFull(tenantId: string, pendudukId: string) {
   const nikUtuh = decryptPII(row.nikEncrypted);
 
   await withTenant(tenantId, async (tx) => {
+    // Catat kedua event sesuai kebijakan audit kependudukan.
+    await tx.insert(logAktivitas).values({
+      tenantId,
+      userId: auth.pengguna.id,
+      actorRole,
+      eventType: "VIEW_NIK_FULL" as any,
+      targetTable: "penduduk",
+      targetId: pendudukId,
+      oldValues: null,
+      newValues: {
+        viewedField: "nik",
+        namaLengkap: row.namaLengkap,
+        action: "VIEW_NIK_FULL",
+      },
+    });
     await tx.insert(logAktivitas).values({
       tenantId,
       userId: auth.pengguna.id,
@@ -349,9 +364,105 @@ export async function viewNikFull(tenantId: string, pendudukId: string) {
       targetTable: "penduduk",
       targetId: pendudukId,
       oldValues: null,
-      newValues: { viewedField: "nik", namaLengkap: row.namaLengkap },
+      newValues: {
+        viewedField: "nik",
+        namaLengkap: row.namaLengkap,
+        action: "DECRYPT_NIK",
+      },
     });
   });
 
   return { nikUtuh, namaLengkap: row.namaLengkap };
+}
+
+/**
+ * Opsi filter untuk DataGrid (sub-wilayah, RT, RW, keluarga, suku)
+ * dalam konteks tenant yang bersangkutan.
+ */
+export async function getPendudukFilterOptions(tenantId: string) {
+  return await withTenant(tenantId, async (tx) => {
+    const [subWilayahList, rtList, rwList, keluargaList, sukuRows] =
+      await Promise.all([
+        tx
+          .select({
+            id: subWilayah.id,
+            nama: subWilayah.nama,
+            jenis: subWilayah.jenis,
+          })
+          .from(subWilayah)
+          .where(eq(subWilayah.tenantId, tenantId))
+          .orderBy(subWilayah.nama),
+        tx
+          .select({
+            id: rt.id,
+            nomorRt: rt.nomorRt,
+            nama: rt.nama,
+          })
+          .from(rt)
+          .orderBy(rt.nomorRt)
+          .limit(500),
+        tx
+          .select({
+            id: rw.id,
+            nomorRw: rw.nomorRw,
+            nama: rw.nama,
+          })
+          .from(rw)
+          .orderBy(rw.nomorRw)
+          .limit(500),
+        tx
+          .select({
+            id: keluarga.id,
+            noKkMasked: keluarga.noKkMasked,
+            alamat: keluarga.alamat,
+          })
+          .from(keluarga)
+          .where(
+            and(
+              eq(keluarga.tenantId, tenantId),
+              isNull(keluarga.deletedAt)
+            )
+          )
+          .orderBy(keluarga.createdAt.desc())
+          .limit(300),
+        tx
+          .select({ suku: penduduk.suku })
+          .from(penduduk)
+          .where(
+            and(
+              eq(penduduk.tenantId, tenantId),
+              isNull(penduduk.deletedAt)
+            )
+          ),
+      ]);
+
+    const suku = Array.from(
+      new Set(sukuRows.map((r) => r.suku).filter((s): s is string => Boolean(s)))
+    ).sort();
+
+    return { subWilayah: subWilayahList, rt: rtList, rw: rwList, keluarga: keluargaList, suku };
+  });
+}
+
+/**
+ * Opsi pendatang untuk dropdown mutasi (id, nama, NIK masked).
+ */
+export async function getPendudukOptions(tenantId: string) {
+  return await withTenant(tenantId, async (tx) => {
+    return await tx
+      .select({
+        id: penduduk.id,
+        namaLengkap: penduduk.namaLengkap,
+        nikMasked: penduduk.nikMasked,
+      })
+      .from(penduduk)
+      .where(
+        and(
+          eq(penduduk.tenantId, tenantId),
+          isNull(penduduk.deletedAt)
+        )
+      )
+      .orderBy(penduduk.namaLengkap)
+      .limit(300);
+  });
 }

@@ -62,6 +62,37 @@ export function decryptPII(cipher: string | null): string | null {
 }
 
 /**
+ * Enkripsi berkas hasil ekspor (Excel/PDF) dengan password (Aturan: data sensitif
+ * tidak boleh menyebar dalam bentuk berkas teks biasa).
+ * Format output: salt(16) || iv(12) || authTag(16) || ciphertext.
+ * Kunci dipecahkan dari password melalui scrypt (AES-256-GCM).
+ */
+export function encryptFileBuffer(password: string, buffer: Buffer): Buffer {
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const key = crypto.scryptSync(password, salt, 32);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const ciphertext = Buffer.concat([cipher.update(buffer), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([salt, iv, tag, ciphertext]);
+}
+
+/**
+ * Dekripsi buffer yang dihasilkan encryptFileBuffer.
+ * Melempar error jika password salah (auth tag tidak cocok).
+ */
+export function decryptFileBuffer(password: string, data: Buffer): Buffer {
+  const salt = data.subarray(0, 16);
+  const iv = data.subarray(16, 28);
+  const tag = data.subarray(28, 44);
+  const ciphertext = data.subarray(44);
+  const key = crypto.scryptSync(password, salt, 32);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+}
+
+/**
  * Masking NIK untuk tampilan UI standar.
  * Contoh: 130605******0001
  */

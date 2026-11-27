@@ -152,6 +152,7 @@ export const mutasiPenduduk = pgTable(
     alamatAsal: text("alamat_asal"),
     alamatTujuan: text("alamat_tujuan"),
     keterangan: text("keterangan"),
+    buktiFileUrl: varchar("bukti_file_url"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({

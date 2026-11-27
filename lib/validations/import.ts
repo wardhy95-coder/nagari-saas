@@ -6,7 +6,7 @@ export const importRowSchema = z.object({
   namaLengkap: z.string().min(2, "Nama minimal 2 karakter").max(255),
   jenisKelamin: z.enum(["LAKI_LAKI", "PEREMPUAN"]),
   tempatLahir: z.string().min(1).optional(),
-  tanggalLahir: z.string().datetime({ offset: true }).optional(),
+  tanggalLahir: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD").optional(),
   agama: z.string().optional(),
   pendidikan: z.string().optional(),
   pekerjaan: z.string().optional(),
