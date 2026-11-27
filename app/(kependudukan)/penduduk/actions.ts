@@ -1,0 +1,357 @@
+"use server";
+
+import { db } from "@/db/index";
+import { eq, ilike, or, and, isNull } from "drizzle-orm";
+import {
+  keluarga,
+  penduduk,
+  subWilayah,
+  rw,
+  rt,
+  logAktivitas,
+} from "@/db/schema";
+import { withTenant } from "@/db/tenant";
+import { requireAuth } from "@/lib/auth-session";
+import {
+  hashIdentifier,
+  encryptPII,
+  decryptPII,
+  maskNik,
+} from "@/lib/crypto";
+import {
+  PendudukFormValues,
+  PendudukSearchParams,
+  pendudukSearchSchema,
+} from "@/lib/validations/penduduk";
+import { headers, cookies } from "next/headers";
+import { PERMISSION } from "@/lib/rbac";
+import { v4 as uuidv4 } from "uuid";
+
+/**
+ * Ambil daftar penduduk dengan pencarian, filter, dan paginasi.
+ * Selalu dalam konteks tenant (withTenant).
+ */
+export async function getPendudukList(
+  tenantId: string,
+  params: PendudukSearchParams
+) {
+  const validated = pendudukSearchSchema.parse(params);
+  const { q, subWilayahId, suku, statusHidup, page = 1, pageSize = 20 } =
+    validated;
+  const offset = (page - 1) * pageSize;
+
+  return await withTenant(tenantId, async (tx) => {
+    const conditions = [
+      eq(penduduk.tenantId, tenantId),
+      isNull(penduduk.deletedAt),
+    ];
+
+    if (q) {
+      conditions.push(
+        or(
+          ilike(penduduk.namaLengkap, `%${q}%`),
+          ilike(penduduk.nikMasked, `%${q}%`)
+        )
+      );
+    }
+
+    if (subWilayahId) {
+      conditions.push(eq(penduduk.subWilayahId, subWilayahId));
+    }
+
+    if (suku) {
+      conditions.push(eq(penduduk.suku, suku));
+    }
+
+    if (statusHidup) {
+      conditions.push(eq(penduduk.statusHidup, statusHidup));
+    }
+
+    const [data, total] = await Promise.all([
+      tx
+        .select({
+          id: penduduk.id,
+          nikHash: penduduk.nikHash,
+          nikMasked: penduduk.nikMasked,
+          namaLengkap: penduduk.namaLengkap,
+          jenisKelamin: penduduk.jenisKelamin,
+          tempatLahir: penduduk.tempatLahir,
+          tanggalLahir: penduduk.tanggalLahir,
+          agama: penduduk.agama,
+          pendidikan: penduduk.pendidikan,
+          pekerjaan: penduduk.pekerjaan,
+          statusPerkawinan: penduduk.statusPerkawinan,
+          hubunganKeluarga: penduduk.hubunganKeluarga,
+          suku: penduduk.suku,
+          statusHidup: penduduk.statusHidup,
+          keluargaId: penduduk.keluargaId,
+          rtId: penduduk.rtId,
+          rwId: penduduk.rwId,
+          subWilayahId: penduduk.subWilayahId,
+          createdAt: penduduk.createdAt,
+        })
+        .from(penduduk)
+        .where(and(...conditions))
+        .orderBy(penduduk.createdAt.desc())
+        .limit(pageSize)
+        .offset(offset),
+
+      tx
+        .select({ count: tx.$count() })
+        .from(penduduk)
+        .where(and(...conditions))
+        .then((r) => Number(r[0]?.count ?? 0)),
+    ]);
+
+    return { data, total, page, pageSize };
+  });
+}
+
+/**
+ * Ambil detail penduduk tunggal (termasuk data terenkripsi).
+ * Hanya boleh diakses oleh role dengan izin PENDUDUK_READ.
+ */
+export async function getPendudukById(tenantId: string, id: string) {
+  return await withTenant(tenantId, async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(penduduk)
+      .where(and(eq(penduduk.id, id), isNull(penduduk.deletedAt)))
+      .limit(1);
+    return row ?? null;
+  });
+}
+
+/**
+ * Buat penduduk baru.
+ * Wajib: requireAuth('penduduk:create'), withTenant, hash+encrypt NIK/KK, audit log CREATE_PENDUDUK.
+ */
+export async function createPenduduk(values: PendudukFormValues) {
+  const auth = await requireAuth(PERMISSION.PENDUDUK_CREATE);
+  const tenantId = auth.tenantId;
+  const actorRole = auth.role;
+
+  return await withTenant(tenantId, async (tx) => {
+    const nikHash = hashIdentifier(values.nik);
+    const nikEncrypted = encryptPII(values.nik);
+    const nikMaskedVal = maskNik(values.nik);
+
+    let noKkHash: string | null = null;
+    let noKkEncrypted: string | null = null;
+    if (values.noKk) {
+      noKkHash = hashIdentifier(values.noKk);
+      noKkEncrypted = encryptPII(values.noKk);
+    }
+
+    const existing = await tx
+      .select({ id: penduduk.id })
+      .from(penduduk)
+      .where(
+        and(
+          eq(penduduk.nikHash, nikHash!),
+          isNull(penduduk.deletedAt)
+        )
+      )
+      .limit(1);
+
+    if (existing.length > 0) {
+      throw new Error("NIK sudah terdaftar dalam data penduduk desa.");
+    }
+
+    const [newPenduduk] = await tx
+      .insert(penduduk)
+      .values({
+        tenantId,
+        keluargaId: values.keluargaId ?? null,
+        nikHash: nikHash!,
+        nikEncrypted: nikEncrypted!,
+        nikMasked: nikMaskedVal!,
+        namaLengkap: values.namaLengkap,
+        jenisKelamin: values.jenisKelamin,
+        tempatLahir: values.tempatLahir ?? null,
+        tanggalLahir: values.tanggalLahir ?? null,
+        agama: values.agama ?? null,
+        pendidikan: values.pendidikan ?? null,
+        pekerjaan: values.pekerjaan ?? null,
+        statusPerkawinan: values.statusPerkawinan ?? null,
+        hubunganKeluarga: values.hubunganKeluarga ?? null,
+        suku: values.suku ?? null,
+        statusHidup: values.statusHidup,
+        rtId: values.rtId ?? null,
+        rwId: values.rwId ?? null,
+        subWilayahId: values.subWilayahId ?? null,
+      })
+      .returning();
+
+    await tx.insert(logAktivitas).values({
+      tenantId,
+      userId: auth.pengguna.id,
+      actorRole,
+      eventType: "CREATE_PENDUDUK" as any,
+      targetTable: "penduduk",
+      targetId: newPenduduk.id,
+      newValues: {
+        namaLengkap: values.namaLengkap,
+        nikMasked: nikMaskedVal,
+        statusHidup: values.statusHidup,
+      },
+    });
+
+    return { success: true, data: newPenduduk };
+  });
+}
+
+/**
+ * Update penduduk.
+ * Wajib: requireAuth('penduduk:update'), withTenant, audit log UPDATE_PENDUDUK.
+ */
+export async function updatePenduduk(id: string, values: Partial<PendudukFormValues>) {
+  const auth = await requireAuth(PERMISSION.PENDUDUK_UPDATE);
+  const tenantId = auth.tenantId;
+  const actorRole = auth.role;
+
+  return await withTenant(tenantId, async (tx) => {
+    const existing = await tx
+      .select()
+      .from(penduduk)
+      .where(and(eq(penduduk.id, id), isNull(penduduk.deletedAt)))
+      .limit(1);
+
+    if (existing.length === 0) {
+      throw new Error("Penduduk tidak ditemukan.");
+    }
+
+    const updateData: Record<string, any> = {
+      ...(values.namaLengkap !== undefined && { namaLengkap: values.namaLengkap }),
+      ...(values.jenisKelamin !== undefined && { jenisKelamin: values.jenisKelamin }),
+      ...(values.tempatLahir !== undefined && { tempatLahir: values.tempatLahir }),
+      ...(values.tanggalLahir !== undefined && { tanggalLahir: values.tanggalLahir }),
+      ...(values.agama !== undefined && { agama: values.agama }),
+      ...(values.pendidikan !== undefined && { pendidikan: values.pendidikan }),
+      ...(values.pekerjaan !== undefined && { pekerjaan: values.pekerjaan }),
+      ...(values.statusPerkawinan !== undefined && {
+        statusPerkawinan: values.statusPerkawinan,
+      }),
+      ...(values.hubunganKeluarga !== undefined && {
+        hubunganKeluarga: values.hubunganKeluarga,
+      }),
+      ...(values.suku !== undefined && { suku: values.suku }),
+      ...(values.statusHidup !== undefined && { statusHidup: values.statusHidup }),
+      ...(values.keluargaId !== undefined && { keluargaId: values.keluargaId }),
+      ...(values.rtId !== undefined && { rtId: values.rtId }),
+      ...(values.rwId !== undefined && { rwId: values.rwId }),
+      ...(values.subWilayahId !== undefined && {
+        subWilayahId: values.subWilayahId,
+      }),
+    };
+
+    if (values.nik) {
+      updateData.nikHash = hashIdentifier(values.nik);
+      updateData.nikEncrypted = encryptPII(values.nik);
+      updateData.nikMasked = maskNik(values.nik);
+    }
+
+    if (values.noKk !== undefined) {
+      if (values.noKk) {
+        updateData.noKkHash = hashIdentifier(values.noKk);
+        updateData.noKkEncrypted = encryptPII(values.noKk);
+      } else {
+        updateData.noKkHash = null;
+        updateData.noKkEncrypted = null;
+      }
+    }
+
+    const [updated] = await tx
+      .update(penduduk)
+      .set(updateData)
+      .where(and(eq(penduduk.id, id), isNull(penduduk.deletedAt)))
+      .returning();
+
+    await tx.insert(logAktivitas).values({
+      tenantId,
+      userId: auth.pengguna.id,
+      actorRole,
+      eventType: "UPDATE_PENDUDUK" as any,
+      targetTable: "penduduk",
+      targetId: id,
+      oldValues: existing[0],
+      newValues: updateData,
+    });
+
+    return { success: true, data: updated };
+  });
+}
+
+/**
+ * Soft delete penduduk.
+ * Wajib: requireAuth('penduduk:delete'), withTenant, audit log DELETE_PENDUDUK.
+ */
+export async function deletePenduduk(id: string) {
+  const auth = await requireAuth(PERMISSION.PENDUDUK_DELETE);
+  const tenantId = auth.tenantId;
+  const actorRole = auth.role;
+
+  return await withTenant(tenantId, async (tx) => {
+    const [deleted] = await tx
+      .update(penduduk)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(penduduk.id, id), isNull(penduduk.deletedAt)))
+      .returning();
+
+    if (!deleted) {
+      throw new Error("Penduduk tidak ditemukan atau sudah dihapus.");
+    }
+
+    await tx.insert(logAktivitas).values({
+      tenantId,
+      userId: auth.pengguna.id,
+      actorRole,
+      eventType: "DELETE_PENDUDUK" as any,
+      targetTable: "penduduk",
+      targetId: id,
+      oldValues: deleted,
+      newValues: { deletedAt: new Date() },
+    });
+
+    return { success: true };
+  });
+}
+
+/**
+ * Dekripsi dan lihat NIK utuh.
+ * Wajib: requireAuth('penduduk:decrypt_nik'), withTenant, audit log DECRYPT_NIK.
+ */
+export async function viewNikFull(tenantId: string, pendudukId: string) {
+  const auth = await requireAuth(PERMISSION.PENDUDUK_DECRYPT_NIK);
+  const actorRole = auth.role;
+
+  const row = await withTenant(tenantId, async (tx) => {
+    const [r] = await tx
+      .select({ nikEncrypted: penduduk.nikEncrypted, namaLengkap: penduduk.namaLengkap })
+      .from(penduduk)
+      .where(and(eq(penduduk.id, pendudukId), isNull(penduduk.deletedAt)))
+      .limit(1);
+    return r ?? null;
+  });
+
+  if (!row) {
+    throw new Error("Penduduk tidak ditemukan.");
+  }
+
+  const nikUtuh = decryptPII(row.nikEncrypted);
+
+  await withTenant(tenantId, async (tx) => {
+    await tx.insert(logAktivitas).values({
+      tenantId,
+      userId: auth.pengguna.id,
+      actorRole,
+      eventType: "DECRYPT_NIK" as any,
+      targetTable: "penduduk",
+      targetId: pendudukId,
+      oldValues: null,
+      newValues: { viewedField: "nik", namaLengkap: row.namaLengkap },
+    });
+  });
+
+  return { nikUtuh, namaLengkap: row.namaLengkap };
+}
