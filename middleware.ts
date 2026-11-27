@@ -31,6 +31,8 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/api/tenant') ||
+    pathname.startsWith('/superadmin') ||
+    pathname.startsWith('/login') ||
     pathname.startsWith('/_next') ||
     pathname === '/favicon.ico' ||
     pathname === '/robots.txt'

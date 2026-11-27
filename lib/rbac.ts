@@ -6,6 +6,8 @@
  * 2. Peran Agregat B2G (lintas tenant, akses agregat tanpa PII kependudukan)
  */
 
+import { isLocalSuperadminMode } from "@/lib/superadmin-mode";
+
 // ---------------------------------------------------------------------------
 // ENUM PERAN
 // ---------------------------------------------------------------------------
@@ -115,12 +117,7 @@ export const ROLE_PERMISSIONS: Record<Peran, Permission[]> = {
   ],
 
   // --- Agregat B2G (lintas tenant, TANPA PII dekripsi) ---
-  [PERAN_AGREGAT.SUPER_ADMIN_NASIONAL]: [
-    PERMISSION.AGREGAT_READ,
-    PERMISSION.PENDUDUK_READ,
-    PERMISSION.USER_READ,
-    PERMISSION.ROLE_MANAGE,
-  ],
+  [PERAN_AGREGAT.SUPER_ADMIN_NASIONAL]: Object.values(PERMISSION),
   [PERAN_AGREGAT.ADMIN_PROVINSI]: [
     PERMISSION.AGREGAT_READ,
     PERMISSION.PENDUDUK_READ,
@@ -158,14 +155,28 @@ export function isAgregatRole(role: Peran | null | undefined): role is PeranAgre
 /**
  * Peran agregat (B2G) dilarang dekripsi NIK (PII kependudukan).
  * Mereka hanya boleh melihat data agregat / statistik.
+ *
+ * PENGECUALIAN: SUPER_ADMIN_NASIONAL dalam mode lokal (development)
+ * diizinkan dekripsi NIK untuk keperluan uji coba fitur UU PDP.
+ * Produksi tetap dikunci oleh isLocalSuperadminMode().
  */
 export function mayDecryptNik(role: Peran | null | undefined): boolean {
+  if (role === PERAN_AGREGAT.SUPER_ADMIN_NASIONAL) {
+    return isLocalSuperadminMode() && hasPermission(role, PERMISSION.PENDUDUK_DECRYPT_NIK);
+  }
   return isInternalRole(role) && hasPermission(role, PERMISSION.PENDUDUK_DECRYPT_NIK);
 }
 
 /**
  * Peran agregat tidak boleh mengekspor Excel penduduk mentah.
+ *
+ * PENGECUALIAN: SUPER_ADMIN_NASIONAL dalam mode lokal (development)
+ * diizinkan ekspor untuk keperluan uji coba.
+ * Produksi tetap dikunci oleh isLocalSuperadminMode().
  */
 export function mayExportPenduduk(role: Peran | null | undefined): boolean {
+  if (role === PERAN_AGREGAT.SUPER_ADMIN_NASIONAL) {
+    return isLocalSuperadminMode() && hasPermission(role, PERMISSION.PENDUDUK_EXPORT_EXCEL);
+  }
   return isInternalRole(role) && hasPermission(role, PERMISSION.PENDUDUK_EXPORT_EXCEL);
 }

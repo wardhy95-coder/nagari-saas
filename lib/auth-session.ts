@@ -6,7 +6,8 @@ import { eq } from "drizzle-orm";
 import { pengguna } from "@/db/schema/akses";
 import { logAktivitas } from "@/db/schema/log";
 import type { Permission } from "@/lib/rbac";
-import { hasPermission } from "@/lib/rbac";
+import { hasPermission, PERAN_AGREGAT } from "@/lib/rbac";
+import { isLocalSuperadminMode } from "@/lib/superadmin-mode";
 
 /**
  * Ambil session pengguna saat ini di Server Component / Server Action.
@@ -44,7 +45,10 @@ export async function requireSession() {
  *
  * Digunakan di awal setiap Server Action yang membutuhkan otorisasi.
  */
-export async function requireAuth(permission: Permission) {
+export async function requireAuth(
+  permission: Permission,
+  options?: { tenantOverrideId?: string | null }
+) {
   const headerStore = await headers();
   const tenantIdHeader = headerStore.get("x-tenant-id");
 
@@ -65,10 +69,24 @@ export async function requireAuth(permission: Permission) {
 
   const tenantId = penggunaData.tenantId;
   const role = (session.user as any).role as string | undefined;
+  const isSuperAdmin = role === PERAN_AGREGAT.SUPER_ADMIN_NASIONAL;
 
-  // Validasi isolasi tenant: header middleware harus sama dengan tenant pengguna
-  if (tenantIdHeader && tenantIdHeader !== tenantId) {
-    throw new Error("FORBIDDEN: Akses lintas tenant tidak diizinkan.");
+  // Tentukan tenantId efektif yang akan digunakan
+  let effectiveTenantId = tenantId;
+
+  // Jika superadmin dalam mode lokal dan memberikan tenantOverrideId,
+  // gunakan tenant target untuk konteks operasi (cross-tenant testing).
+  if (isSuperAdmin && isLocalSuperadminMode({ headers: headerStore })) {
+    if (options?.tenantOverrideId) {
+      effectiveTenantId = options.tenantOverrideId;
+    }
+    // Superadmin dalam mode lokal dikecualikan dari pengecekan cocoknya
+    // header x-tenant-id dengan tenantId pengguna (platform).
+  } else {
+    // Validasi isolasi tenant untuk user biasa (bukan superadmin mode lokal)
+    if (tenantIdHeader && tenantIdHeader !== tenantId) {
+      throw new Error("FORBIDDEN: Akses lintas tenant tidak diizinkan.");
+    }
   }
 
   // Cek RBAC permission
@@ -81,8 +99,9 @@ export async function requireAuth(permission: Permission) {
   return {
     user: authUser,
     pengguna: penggunaData,
-    tenantId,
+    tenantId: effectiveTenantId,
     role,
+    isSuperAdmin,
   };
 }
 

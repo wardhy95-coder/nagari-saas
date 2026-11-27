@@ -1,0 +1,30 @@
+# =============================================================================
+# docker-compose.yml — Database Lokal untuk Pengembangan Nagari SaaS
+# =============================================================================
+# PostgreSQL 15 + PostGIS 3.x untuk dukungan data spasial.
+# Jalankan dengan: docker compose up -d
+# =============================================================================
+
+services:
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: nagari-saas-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER:-user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: ${DB_NAME:-nagari_saas}
+    volumes:
+      - nagari_saas_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-user} -d ${DB_NAME:-nagari_saas}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  nagari_saas_db_data:
+    driver: local
