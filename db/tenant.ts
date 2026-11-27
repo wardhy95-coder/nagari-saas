@@ -12,13 +12,18 @@ import { db } from "./index";
  *
  * sehingga kebijakan RLS (Row-Level Security) memfilter baris berdasarkan
  * tenant_id secara otomatis di tingkat PostgreSQL.
+ *
+ * @param tenantId - UUID tenant. Jika null, SET LOCAL tidak dijalankan
+ *   (hanya untuk operasi platform-level di mode lokal superadmin).
  */
 export async function withTenant<T>(
-  tenantId: string,
+  tenantId: string | null,
   operation: (tx: typeof db) => Promise<T>
 ): Promise<T> {
   return await db.transaction(async (tx) => {
-    await tx.execute(sql`SET LOCAL app.current_tenant_id = ${tenantId}`);
+    if (tenantId) {
+      await tx.execute(sql`SET LOCAL app.current_tenant_id = ${tenantId}`);
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return await operation(tx as any);
   });
