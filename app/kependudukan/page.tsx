@@ -1,4 +1,4 @@
-import { Users, FileText, ShieldAlert, Clock } from "lucide-react";
+import { Users, FileText, ShieldAlert, Clock, UserPlus, LogOut, FileCheck, Activity } from "lucide-react";
 
 export default function KependudukanDashboardPage() {
   const stats = [
@@ -32,67 +32,75 @@ export default function KependudukanDashboardPage() {
     },
   ];
 
+  const activities = [
+    {
+      icon: UserPlus,
+      color: "bg-emerald-100 text-emerald-600",
+      iconBg: "bg-emerald-100",
+      title: "Penduduk baru terdaftar",
+      time: "2 jam lalu",
+      location: "RT 03",
+    },
+    {
+      icon: LogOut,
+      color: "bg-blue-100 text-blue-600",
+      iconBg: "bg-blue-100",
+      title: "Mutasi Pindah Keluar",
+      time: "5 jam lalu",
+      location: null,
+    },
+    {
+      icon: ShieldAlert,
+      color: "bg-amber-100 text-amber-600",
+      iconBg: "bg-amber-100",
+      title: "Audit: Dekripsi NIK",
+      time: "Operator desa mencoba lihat NIK",
+      location: null,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900 tabular-nums tracking-tight">Dashboard Kependudukan</h1>
-        <p className="text-slate-600 mt-2">
-          Pantai data penduduk, keluarga, dan mutasi desa/nagari.
-        </p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard Kependudukan</h1>
+        <p className="text-slate-600 mt-2">Pantau data penduduk, keluarga, dan mutasi desa/nagari.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {stats.map((stat) => (
-          <div key={stat.title} className="card-soft p-6">
+          <div key={stat.title} className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
-                  {stat.title}
-                </p>
-                <p className="text-3xl font-bold text-slate-900 tabular-nums mt-1">
-                  {stat.value}
-                </p>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">{stat.title}</p>
+                <p className="text-3xl font-bold text-slate-900 tabular-nums">{stat.value}</p>
               </div>
-              <div className={`w-12 h-12 rounded-xl ${stat.color} flex items-center justify-center`}>
-                <stat.icon className="w-6 h-6 ${stat.textColor}" />
+              <div className={stat.color + " w-12 h-12 rounded-xl flex items-center justify-center"}>
+                <stat.icon className={"w-6 h-6 " + stat.textColor} />
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="card-soft p-6">
+      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Aktivitas Terkini</h2>
+          <h2 className="text-lg font-semibold text-slate-900 tracking-tight flex items-center gap-2">
+            <Activity className="w-5 h-5 text-emerald-600" />
+            Aktivitas Terkini
+          </h2>
         </div>
         <div className="space-y-4">
-          <div className="flex items-center gap-3 text-sm border-b border-slate-100 pb-4 last:border-0">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-lg font-bold">
-              +
+          {activities.map((activity, idx) => (
+            <div key={idx} className="flex items-start gap-3 text-sm border-b border-slate-100 pb-4 last:border-0 last:pb-0">
+              <div className={activity.iconBg + " w-10 h-10 rounded-xl flex items-center justify-center text-base font-semibold flex-shrink-0"}>
+                <activity.icon className={"w-5 h-5 " + activity.color.split(' ')[1]} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-slate-900">{activity.title}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{activity.time}{activity.location ? " • " + activity.location : ''}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Penduduk baru terdaftar</p>
-              <p className="text-xs text-slate-500">2 jam lalu • RT 03</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 text-sm border-b border-slate-100 pb-4 last:border-0">
-            <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg font-bold">
-              M
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Mutasi Pindah Keluar</p>
-              <p className="text-xs text-slate-500">5 jam lalu</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 text-sm last:border-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg font-bold">
-              !
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Audit: Dekripsi NIK</p>
-              <p className="text-xs text-slate-500">Operator desa mencoba lihat NIK</p>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
     </div>

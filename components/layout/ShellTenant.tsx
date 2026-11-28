@@ -13,6 +13,8 @@ import {
   QrCode,
   LogOut,
   Building2,
+  Shield,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isLocalSuperadminMode } from "@/lib/superadmin-mode";
@@ -56,62 +58,45 @@ export function ShellTenant({
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Mobile overlay */}
       {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-20 bg-black/30 md:hidden backdrop-blur-sm"
-          onClick={() => setSidebarOpen(false)}
-        />
+        <div className="fixed inset-0 z-20 bg-black/30 md:hidden backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
       )}
-      {/* Sidebar */}
-      <aside
-        className={`
-          fixed inset-0 z-30 w-64 bg-slate-900 text-white transform transition-transform duration-300
-          -translate-x-full md:relative md:translate-x-0 md:flex md:flex-col border-r border-slate-800
-        `}
-      >
-        <div className="flex items-center justify-between p-6 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400"><Building2 className="w-5 h-5" /></div>
+      <aside className={"fixed inset-0 z-30 w-64 bg-slate-900 text-white transform transition-transform duration-300 -translate-x-full md:relative md:translate-x-0 md:flex md:flex-col border-r border-slate-800"}>
+        <div className="flex items-center justify-between p-5 border-b border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center">
+              <Building2 className="w-5 h-5 text-white" />
+            </div>
             <span className="font-bold text-lg tracking-tight">{tenantName}</span>
           </div>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="md:hidden p-1 text-slate-400 hover:text-white"
-          >
+          <button onClick={() => setSidebarOpen(false)} className="md:hidden p-1 text-slate-400 hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-          Tenant: <span className="text-slate-200">{tenantSlug}</span>
+        <div className="px-4 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          Tenant: <span className="text-slate-300">{tenantSlug}</span>
         </div>
 
-        <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = iconMap[item.icon];
             const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-                  isActive
-                    ? "bg-emerald-900/20 text-emerald-100 border-r-4 border-emerald-500"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }`}
-              >
-                <div className="w-8 flex items-center justify-center"><Icon className="w-4 h-4 text-slate-400 group-hover:text-slate-200" /></div>
+              <Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)} className={"flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition group"}>
+                <div className={"w-8 flex items-center justify-center " + (isActive ? "text-emerald-400" : "text-slate-500 group-hover:text-slate-300")}>
+                  <Icon className={"w-4.5 h-4.5"} />
+                </div>
                 {item.label}
+                {isActive && <div className={"ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500"} />}
               </Link>
             );
           })}
         </nav>
-        <div className="p-4 border-t border-slate-800">
-          <div className="flex items-center gap-3 mb-3">
+        <div className="p-4 border-t border-slate-800 space-y-3">
+          <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
             <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-              <Users className="w-4 h-4" />
+              <Shield className="w-4.5 h-4.5" />
             </div>
             <div>
               <p className="text-sm font-semibold text-slate-100">{roleLabel}</p>
@@ -119,39 +104,29 @@ export function ShellTenant({
             </div>
           </div>
           {isLocal && (
-            <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
-              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <span className={"w-2 h-2 rounded-full bg-amber-500"} />
               <span className="text-xs font-semibold text-amber-700">Superadmin Lokal Aktif</span>
             </div>
           )}
-          <div className="mt-4">
-            <Button
-              onClick={() => window.location.assign("/login")}
-              variant="outline"
-              className="w-full text-sm text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white flex items-center justify-between gap-2 rounded-xl"
-            >
-              Keluar
-              <LogOut className="w-3 h-3 ml-2" />
-            </Button>
-          </div>
+          <Button onClick={() => window.location.assign("/login")} variant="outline" className="w-full text-sm text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white flex items-center justify-between gap-2 rounded-xl">
+            Keluar
+            <LogOut className="w-3.5 h-3.5" />
+          </Button>
         </div>
       </aside>
-      {/* Main Content */}
       <div className="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-6 lg:p-8">
-        {/* Mobile header */}
         <div className="md:hidden flex items-center justify-between mb-4">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="p-2 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-200"
-          >
+          <button onClick={() => setSidebarOpen(true)} className="p-2 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-200">
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400"><Building2 className="w-5 h-5" /></div>
+            <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center">
+              <Building2 className="w-4.5 h-4.5 text-white" />
+            </div>
             <span className="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">{tenantName}</span>
           </div>
         </div>
-
         {children}
       </div>
     </div>
