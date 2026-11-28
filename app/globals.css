@@ -4,68 +4,54 @@
 
 @layer base {
   :root {
-    /* Border radius - konsisten dengan referensi Horizon UI */
-    --radius-sm: 0.375rem;
-    --radius-md: 0.5rem;
-    --radius-lg: 0.75rem;
-    --radius-xl: 1rem;
+    --radius: 0.75rem;
 
-    /* Palet civic/enterprise: Emerald aksen, Slate latar */
-    --primary: 15 100 38;        /* emerald-700 */
-    --primary-hover: 12 100 32;  /* emerald-800 */
+    /* Nilai RGB dipisah spasi agar mendukung opasitas (bg-primary/90). */
+    --background: 244 247 254;          /* canvas #F4F7FE */
+    --foreground: 27 37 89;             /* navy #1B2559 */
+    --card: 255 255 255;
+    --card-foreground: 27 37 89;
+    --popover: 255 255 255;
+    --popover-foreground: 27 37 89;
+
+    --primary: 67 24 255;               /* indigo #4318FF */
     --primary-foreground: 255 255 255;
-    --surface: 248 250 252;      /* slate-50 */
-    --surface-foreground: 15 23 42; /* slate-900 */
-    --border: 226 232 240;       /* slate-200 */
-    --muted: 148 163 184;        /* slate-400 */
-    --muted-foreground: 100 116 139; /* slate-500 */
+    --secondary: 233 237 247;           /* navy-100 #E9EDF7 */
+    --secondary-foreground: 27 37 89;
+    --muted: 244 247 254;
+    --muted-foreground: 112 126 174;    /* navy-500 #707EAE */
+    --accent: 241 238 255;              /* brand-50 */
+    --accent-foreground: 67 24 255;
 
-    /* Shadows - lebih soft dan modern */
-    --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-    --shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.1), 0 1px 2px -1px rgba(15, 23, 42, 0.1);
-    --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.1), 0 2px 4px -2px rgba(15, 23, 42, 0.1);
-    --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.1);
-    --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
-    --shadow-soft: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-    --shadow-soft-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --destructive: 220 38 38;           /* red-600, khusus error/hapus */
+    --destructive-foreground: 255 255 255;
 
-    /* Card styles */
-    --card-bg: 255 255 255;
-    --card-border: 226 232 240;
+    --border: 224 229 242;              /* navy-200 #E0E5F2 */
+    --input: 224 229 242;
+    --ring: 67 24 255;
+  }
 
-    /* Spacing - konsisten dengan referensi Horizon UI */
-    --space-xs: 0.25rem;
-    --space-sm: 0.5rem;
-    --space-md: 1rem;
-    --space-lg: 1.5rem;
-    --space-xl: 2rem;
-    --space-2xl: 2.5rem;
-    --space-3xl: 3rem;
+  * {
+    @apply border-border;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-background text-foreground antialiased;
   }
 }
 
 @layer components {
   .card-soft {
-    @apply bg-white border border-slate-200 rounded-2xl shadow-sm;
-  }
-  .shadow-soft {
-    box-shadow: var(--shadow-soft);
-  }
-  .shadow-soft-lg {
-    box-shadow: var(--shadow-soft-lg);
+    @apply rounded-card border border-navy-100 bg-white shadow-soft;
   }
   .input-soft {
-    @apply block w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-white text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all duration-200;
+    @apply block w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy placeholder:text-navy-300 outline-none transition-all duration-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-emerald-700 rounded-xl shadow-soft hover:bg-emerald-800 hover:shadow-soft-lg transition-all duration-200 disabled:opacity-70 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-all duration-200 hover:bg-brand-600 hover:shadow-soft-lg disabled:pointer-events-none disabled:opacity-60;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-all duration-200;
+    @apply inline-flex items-center justify-center rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm font-medium text-navy-700 transition-all duration-200 hover:bg-canvas hover:text-navy;
   }
 }
 

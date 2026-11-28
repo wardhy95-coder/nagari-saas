@@ -15,10 +15,7 @@ const nextConfig = {
       },
     ];
   },
-  experimental: {
-    // Optional: enable server actions if not already stable in Next 14
-    serverActions: true,
-  },
+  // Server Actions sudah stable default di Next.js 14, tidak perlu experimental.serverActions
 };
 
 module.exports = nextConfig;

@@ -47,12 +47,9 @@ generate_env() {
 
   cp "${ENV_EXAMPLE}" "${ENV_FILE}"
 
-  sed -i '' "s|PII_ENCRYPTION_KEY=\"base64-encoded-32-bytes-key\"|PII_ENCRYPTION_KEY=\"${enc_key}\"|" "${ENV_FILE}" 2>/dev/null || \
-    sed -i "s|PII_ENCRYPTION_KEY=\"base64-encoded-32-bytes-key\"|PII_ENCRYPTION_KEY=\"${enc_key}\"|" "${ENV_FILE}"
-  sed -i '' "s|PII_HMAC_KEY=\"base64-encoded-32-plus-bytes-key\"|PII_HMAC_KEY=\"${hmac_key}\"|" "${ENV_FILE}" 2>/dev/null || \
-    sed -i "s|PII_HMAC_KEY=\"base64-encoded-32-plus-bytes-key\"|PII_HMAC_KEY=\"${hmac_key}\"|" "${ENV_FILE}"
-  sed -i '' "s|BETTER_AUTH_SECRET=\"generate-with-openssl-rand-base64-32\"|BETTER_AUTH_SECRET=\"${auth_secret}\"|" "${ENV_FILE}" 2>/dev/null || \
-    sed -i "s|BETTER_AUTH_SECRET=\"generate-with-openssl-rand-base64-32\"|BETTER_AUTH_SECRET=\"${auth_secret}\"|" "${ENV_FILE}"
+  sed -i "s|PII_ENCRYPTION_KEY=\"base64-encoded-32-bytes-key\"|PII_ENCRYPTION_KEY=\"${enc_key}\"|" "${ENV_FILE}"
+  sed -i "s|PII_HMAC_KEY=\"base64-encoded-32-plus-bytes-key\"|PII_HMAC_KEY=\"${hmac_key}\"|" "${ENV_FILE}"
+  sed -i "s|BETTER_AUTH_SECRET=\"generate-with-openssl-rand-base64-32\"|BETTER_AUTH_SECRET=\"${auth_secret}\"|" "${ENV_FILE}"
 
   log "✅ .env telah dibuat di ${ENV_FILE}"
 }

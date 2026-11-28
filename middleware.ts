@@ -53,7 +53,10 @@ export async function middleware(request: NextRequest) {
   else if (host.endsWith(`.${TENANT_DOMAIN_SUFFIX}`)) {
     slug = host.slice(0, -(TENANT_DOMAIN_SUFFIX.length + 1)).split('.')[0];
   }
-
+  // Khusus development (mis. Codespaces): paksa slug tenant lewat env.
+  if (!slug && process.env.NODE_ENV !== 'production' && process.env.DEV_TENANT_SLUG) {
+    slug = process.env.DEV_TENANT_SLUG;
+  }
   // Tidak ada subdomain terdeteksi → arahkan ke halaman pemilihan tenant / landing page
   if (!slug) {
     return NextResponse.redirect(new URL('/', request.url));
