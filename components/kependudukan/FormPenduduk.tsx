@@ -32,8 +32,8 @@ interface FormPendudukProps {
   tenantId: string;
   options: {
     subWilayah: { id: string; nama: string; jenis: string }[];
-    rt: { id: string; nomorRt: string; nama: string }[];
-    rw: { id: string; nomorRw: string; nama: string }[];
+    rt: { id: string; nomorRt: string; nama: string | null }[];
+    rw: { id: string; nomorRw: string; nama: string | null }[];
     keluarga: { id: string; noKkMasked: string | null; alamat: string | null }[];
     suku: string[];
   };
@@ -57,7 +57,7 @@ export function FormPenduduk({
   const schema = initialData ? pendudukUpdateSchema : pendudukCreateSchema;
 
   const form = useForm<PendudukFormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema as any),
     defaultValues: {
       nik: "",
       noKk: "",

@@ -43,8 +43,10 @@ export async function POST(req: NextRequest) {
       const chunk = rows.slice(i, i + CHUNK);
 
       await withTenant(tenantId, async (tx) => {
-        for (const [j, raw] of chunk.entries()) {
+        for (let j = 0; j < chunk.length; j++) {
+          const raw = chunk[j];
           const rowNum = i + j + 1;
+
 
           // 1. Validasi skema Zod per baris
           const parsed = importRowSchema.safeParse(raw);
@@ -107,7 +109,7 @@ export async function POST(req: NextRequest) {
               noKkEncrypted = encryptPII(values.noKk);
             }
 
-            await tx.insert(penduduk).values({
+            await (tx as any).insert(penduduk).values({
               tenantId,
               nikHash: nikHash!,
               nikEncrypted: nikEncrypted!,
@@ -144,7 +146,7 @@ export async function POST(req: NextRequest) {
 
     // Audit log IMPORT_EXCEL_PENDUDUK sekali untuk seluruh pekerjaan impor
     await withTenant(tenantId, async (tx) => {
-      await tx.insert(logAktivitas).values({
+      await (tx as any).insert(logAktivitas).values({
         tenantId,
         userId: auth.pengguna.id,
         actorRole,

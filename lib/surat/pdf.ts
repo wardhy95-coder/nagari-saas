@@ -132,9 +132,9 @@ export async function generateSuratPdf(options: {
     ["Agama", pemohonAgama],
     ["Pekerjaan", pemohonPekerjaan],
     ["Status Perkawinan", pemohonStatusKawin],
-    ...(pemohonSuku ? [["Suku", pemohonSuku]] : []),
+    ...(pemohonSuku ? [["Suku", pemohonSuku] as [string, string]] : []),
     ["Alamat", pemohonAlamat],
-    ...(pemohonSubWilayah ? [[`${labelSubWilayah}`, pemohonSubWilayah]] : []),
+    ...(pemohonSubWilayah ? [[`${labelSubWilayah}`, pemohonSubWilayah] as [string, string]] : []),
   ];
 
   for (const [label, value] of dataRows) {

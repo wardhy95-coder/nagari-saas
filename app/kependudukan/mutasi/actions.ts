@@ -31,10 +31,10 @@ export async function getMutasiList(
 
     if (q) {
       conditions.push(
-        or(
+        (or(
           ilike(mutasiPenduduk.jenisMutasi, `%${q}%`),
           ilike(mutasiPenduduk.keterangan, `%${q}%`)
-        )
+        ) as any)
       );
     }
 
@@ -65,7 +65,7 @@ export async function getMutasiList(
         .offset(offset),
 
       tx
-        .select({ count: tx.$count() })
+        .select({ count: tx.$count(mutasiPenduduk) })
         .from(mutasiPenduduk)
         .where(and(...conditions))
         .then((r) => Number(r[0]?.count ?? 0)),

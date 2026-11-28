@@ -15,8 +15,6 @@ import {
   jenisSurat,
   counterSurat,
   logAktivitas,
-  user as authUser,
-  account as authAccount,
 } from "@/db/schema";
 import {
   hashIdentifier,
@@ -130,7 +128,7 @@ async function main() {
   // ========================================================================
   console.log("🏘️  [Fase 2] Membuat tenant desa...");
 
-  const [tenantRow] = await db
+  const [tenantRow] = await (db as any)
     .insert(tenantDesa)
     .values({
       kodeKemendagri: UWC_TENANT.kodeKemendagri,
@@ -166,7 +164,7 @@ async function main() {
   // ========================================================================
   console.log("📦 [Fase 3] Membuat data dengan konteks tenant (RLS)...");
 
-  await withTenant(tenantId, async (tx) => {
+  await withTenant(tenantId, async (tx: any) => {
     // ------------------------------------------------------------------
     // 4a. Sub-wilayah (Jorong)
     // ------------------------------------------------------------------
@@ -363,7 +361,7 @@ async function main() {
         .where(
           and(
             eq(keluarga.tenantId, tenantId),
-            eq(keluarga.noKkHash, noKkHash)
+            eq(keluarga.noKkHash, noKkHash!)
           )
         )
         .limit(1);
@@ -397,7 +395,7 @@ async function main() {
           .where(
             and(
               eq(penduduk.tenantId, tenantId),
-              eq(penduduk.nikHash, nikHash)
+              eq(penduduk.nikHash, nikHash!)
             )
           )
           .limit(1);

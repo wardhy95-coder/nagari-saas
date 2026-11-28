@@ -266,7 +266,7 @@ export function DataGridPenduduk({
             <Button
               variant="outline"
               size="sm"
-              disabled={canCreate === false}
+              disabled={false}
               onClick={() => {
                 setEditData(null);
                 setOpenForm(true);
@@ -399,7 +399,7 @@ export function DataGridPenduduk({
                 <TableRow key={original.id} className="hover:bg-slate-50">
                   <TableCell className="font-mono text-sm text-slate-700 tabular-nums">
                     {original.nikMasked ?? "-"}
-                    {canDecryptNik !== false && canDecryptNik === null ? null : (
+                    {canDecryptNik === null ? null : (
                       <div className="ml-2 flex items-center gap-1">
                         {canDecryptNik ? (
                           <Button
@@ -460,7 +460,7 @@ export function DataGridPenduduk({
                   <TableCell className="text-sm text-slate-600">
                     {[
                       original.subWilayahId
-                        ? subWilayahMap[original.subWilayahId]
+                        ? (subWilayahMap[original.subWilayahId] ?? "-")
                         : null,
                       original.rtId ? `RT ${rtMap[original.rtId] ?? "-"}` : null,
                     ]
@@ -535,8 +535,6 @@ export function DataGridPenduduk({
             pageCount={Math.ceil(total / pageSize)}
             pageIndex={pageIndex}
             onPageChange={setPageIndex}
-            showNavigationButtons
-            showPageButtons
           />
         </div>
       </div>

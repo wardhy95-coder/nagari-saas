@@ -140,7 +140,13 @@ export function ImportPendudukDialog({
             <Upload className="h-12 w-12 text-slate-400 mx-auto mb-4" />
             <p className="text-sm text-slate-600 mb-4">Klik atau seret file Excel/CSV di sini</p>
             <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileChange} className="hidden" />
-            <Button onClick={() => document.querySelector('input[type="file"]')?.click()} variant="outline">
+            <Button
+              onClick={() => {
+                const el = document.querySelector('input[type="file"]') as HTMLInputElement | null;
+                el?.click();
+              }}
+              variant="outline"
+            >
               Pilih File
             </Button>
           </div>

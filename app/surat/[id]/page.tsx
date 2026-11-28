@@ -132,10 +132,10 @@ export default async function SuratDetailPage({ params }: { params: { id: string
             </tbody>
           </table>
 
-          {surat.dataSnapshot && (
+          {(surat.dataSnapshot as Record<string, unknown>) && (
             <div className="mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
               <h3 className="text-sm font-medium text-slate-700 mb-2">Data Snapshot (Simpan saat disetujui)</h3>
-              <pre className="text-xs overflow-x-auto">{JSON.stringify(surat.dataSnapshot, null, 2)}</pre>
+              <pre className="text-xs overflow-x-auto">{JSON.stringify(surat.dataSnapshot as Record<string, unknown>, null, 2)}</pre>
             </div>
           )}
         </div>

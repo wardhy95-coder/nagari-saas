@@ -49,8 +49,12 @@
     "zod": "^3.23.0"
   },
   "devDependencies": {
+    "@radix-ui/react-label": "^2.1.17",
+    "@radix-ui/react-scroll-area": "^1.4.0",
+    "@radix-ui/react-select": "^2.4.1",
     "@types/cookie": "^0.6.0",
     "@types/node": "^20.14.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.0",
     "autoprefixer": "^10.4.0",
     "drizzle-kit": "^0.31.11",

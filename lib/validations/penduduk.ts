@@ -66,6 +66,8 @@ export const pendudukFormSchema = z.object({
   subWilayahId: z.string().uuid().optional(),
 });
 
+export const pendudukCreateSchema = pendudukFormSchema;
+
 export type PendudukFormValues = z.infer<typeof pendudukFormSchema>;
 
 /**

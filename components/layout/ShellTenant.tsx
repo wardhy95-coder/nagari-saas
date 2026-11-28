@@ -3,9 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X, LayoutDashboard, Users, Share2, FileText, QrCode, LogOut } from "lucide-react";
+import {
+  Menu,
+  X,
+  LayoutDashboard,
+  Users,
+  Share2,
+  FileText,
+  QrCode,
+  LogOut,
+  Building2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { isLocalSuperadminMode } from "@/lib/superadmin-mode";
 
 interface ShellTenantProps {
@@ -50,7 +59,7 @@ export function ShellTenant({
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-black/40 md:hidden"
+          className="fixed inset-0 z-20 bg-black/30 md:hidden backdrop-blur-sm"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -58,12 +67,12 @@ export function ShellTenant({
       <aside
         className={`
           fixed inset-0 z-30 w-64 bg-slate-900 text-white transform transition-transform duration-300
-          -translate-x-full md:relative md:translate-x-0 md:flex md:flex-col
+          -translate-x-full md:relative md:translate-x-0 md:flex md:flex-col border-r border-slate-800
         `}
       >
         <div className="flex items-center justify-between p-6 border-b border-slate-800">
           <div className="flex items-center gap-2">
-            <span className="text-emerald-400">🏘️</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400"><Building2 className="w-5 h-5" /></div>
             <span className="font-bold text-lg tracking-tight">{tenantName}</span>
           </div>
           <button
@@ -87,13 +96,13 @@ export function ShellTenant({
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition ${
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
                   isActive
                     ? "bg-emerald-900/20 text-emerald-100 border-r-4 border-emerald-500"
                     : "text-slate-300 hover:bg-slate-800 hover:text-white"
                 }`}
               >
-                <Icon className="w-4 h-4 text-slate-400 group-hover:text-slate-200" />
+                <div className="w-8 flex items-center justify-center"><Icon className="w-4 h-4 text-slate-400 group-hover:text-slate-200" /></div>
                 {item.label}
               </Link>
             );
@@ -101,8 +110,8 @@ export function ShellTenant({
         </nav>
         <div className="p-4 border-t border-slate-800">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-              <Users className="w-4 h-4 text-emerald-400" />
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+              <Users className="w-4 h-4" />
             </div>
             <div>
               <p className="text-sm font-semibold text-slate-100">{roleLabel}</p>
@@ -119,7 +128,7 @@ export function ShellTenant({
             <Button
               onClick={() => window.location.assign("/login")}
               variant="outline"
-              className="w-full text-sm text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white flex items-center justify-between gap-2"
+              className="w-full text-sm text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white flex items-center justify-between gap-2 rounded-xl"
             >
               Keluar
               <LogOut className="w-3 h-3 ml-2" />
@@ -133,13 +142,13 @@ export function ShellTenant({
         <div className="md:hidden flex items-center justify-between mb-4">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 text-slate-600 hover:text-slate-900"
+            className="p-2 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-200"
           >
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <span className="text-emerald-400">🏘️</span>
-            <span className="font-bold text-sm tracking-tight text-slate-900">{tenantName}</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400"><Building2 className="w-5 h-5" /></div>
+            <span className="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">{tenantName}</span>
           </div>
         </div>
 

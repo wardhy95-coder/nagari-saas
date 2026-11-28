@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { toast as sonnerToast, type Toast } from "sonner";
+import { toast as sonnerToast } from "sonner";
 
 export function useToast() {
   const toast = React.useCallback(

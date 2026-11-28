@@ -142,7 +142,7 @@ export const UWC_KELOMPOK_KELUARGA = [
         tempatLahir: "Nagari Uji Coba",
         tanggalLahir: "2005-11-10",
         agama: "ISLAM",
-        pendidikan: "SLTA",
+        pendidikan: "SMA",
         pekerjaan: "Pelajar",
         statusPerkawinan: "BELUM_KAWIN",
         hubunganKeluarga: "ANAK",

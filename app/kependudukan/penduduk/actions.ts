@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db/index";
-import { eq, ilike, or, and, isNull } from "drizzle-orm";
+import { eq, ilike, or, and, isNull, desc } from "drizzle-orm";
 import {
   keluarga,
   penduduk,
@@ -48,10 +48,10 @@ export async function getPendudukList(
 
     if (q) {
       conditions.push(
-        or(
+        (or(
           ilike(penduduk.namaLengkap, `%${q}%`),
           ilike(penduduk.nikMasked, `%${q}%`)
-        )
+        ) as any)
       );
     }
 
@@ -92,12 +92,12 @@ export async function getPendudukList(
         })
         .from(penduduk)
         .where(and(...conditions))
-        .orderBy(penduduk.createdAt.desc())
+        .orderBy(desc(penduduk.createdAt))
         .limit(pageSize)
         .offset(offset),
 
       tx
-        .select({ count: tx.$count() })
+        .select({ count: tx.$count(penduduk) })
         .from(penduduk)
         .where(and(...conditions))
         .then((r) => Number(r[0]?.count ?? 0)),
@@ -423,7 +423,7 @@ export async function getPendudukFilterOptions(tenantId: string) {
               isNull(keluarga.deletedAt)
             )
           )
-          .orderBy(keluarga.createdAt.desc())
+          .orderBy(desc(keluarga.createdAt))
           .limit(300),
         tx
           .select({ suku: penduduk.suku })

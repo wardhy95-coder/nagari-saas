@@ -48,7 +48,7 @@ export function FormMutasi({
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(!!open);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [buktiFile, setBuktiFile] = useState<File | null>(null);
+  const [buktiFile, setBuktiFile] = useState<File | undefined>(undefined);
   const [pendudukOptions, setPendudukOptions] = useState<{
     id: string;
     namaLengkap: string;
@@ -76,7 +76,7 @@ export function FormMutasi({
       });
       setIsOpen(false);
       form.reset();
-      setBuktiFile(null);
+      setBuktiFile(undefined);
       onSuccess?.();
     } catch (err: any) {
       toast({
@@ -160,7 +160,7 @@ export function FormMutasi({
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
                   ref={fileInputRef}
-                  onChange={(e) => setBuktiFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => setBuktiFile(e.target.files?.[0])}
                   className="sr-only"
                 />
                 <Button

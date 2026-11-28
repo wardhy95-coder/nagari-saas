@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     // Enkripsi berkas dengan AES-256-GCM (kunci difoorkan dari password)
     const encrypted = encryptFileBuffer(password, buffer);
 
-    return new NextResponse(encrypted, {
+    return new NextResponse(encrypted as unknown as BodyInit, {
       status: 200,
       headers: {
         "Content-Type": "application/octet-stream",

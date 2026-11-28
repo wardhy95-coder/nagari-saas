@@ -24,9 +24,7 @@ const SelectTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <SelectPrimitive.IconAsChild>
-      <ChevronDown className="h-4 w-4" />
-    </SelectPrimitive.IconAsChild>
+    <ChevronDown className="h-4 w-4" />
   </SelectPrimitive.Trigger>
 ));
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;

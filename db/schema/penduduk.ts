@@ -123,6 +123,11 @@ export const penduduk = pgTable(
     statusPerkawinan: statusPerkawinanEnum("status_perkawinan"),
     hubunganKeluarga: hubunganKeluargaEnum("hubungan_keluarga"),
     suku: varchar("suku", { length: 100 }),
+    rtId: uuid("rt_id").references(() => rt.id, { onDelete: "set null" }),
+    rwId: uuid("rw_id").references(() => rw.id, { onDelete: "set null" }),
+    subWilayahId: uuid("sub_wilayah_id").references(() => subWilayah.id, {
+      onDelete: "set null",
+    }),
     statusHidup: statusHidupEnum("status_hidup").notNull().default("HIDUP"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -133,6 +138,9 @@ export const penduduk = pgTable(
     tenantNikIdx: index("penduduk_tenant_nik_hash_idx").on(table.tenantId, table.nikHash),
     tenantKeluargaIdx: index("penduduk_tenant_keluarga_id_idx").on(table.tenantId, table.keluargaId),
     tenantStatusIdx: index("penduduk_tenant_status_hidup_idx").on(table.tenantId, table.statusHidup),
+    tenantRtIdx: index("penduduk_tenant_rt_id_idx").on(table.tenantId, table.rtId),
+    tenantRwIdx: index("penduduk_tenant_rw_id_idx").on(table.tenantId, table.rwId),
+    tenantSubWilayahIdx: index("penduduk_tenant_sub_wilayah_id_idx").on(table.tenantId, table.subWilayahId),
     deletedIdx: index("penduduk_deleted_at_idx").on(table.deletedAt),
   })
 );

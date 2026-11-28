@@ -7,6 +7,7 @@ import {
   counterSurat,
   suratKeluar,
   penduduk,
+  keluarga,
   logAktivitas,
   tenantDesa,
 } from "@/db/schema";
@@ -77,15 +78,15 @@ export async function getSuratList(
 
     if (q) {
       conditions.push(
-        or(
+        (or(
           ilike(suratKeluar.nomorSurat, `%${q}%`),
           ilike(suratKeluar.keperluan, `%${q}%`)
-        )
+        ) as any)
       );
     }
 
     if (status) {
-      conditions.push(eq(suratKeluar.status, status));
+      conditions.push(eq(suratKeluar.status, status as any));
     }
 
     if (jenisSuratId) {
@@ -127,7 +128,7 @@ export async function getSuratList(
         .offset(offset),
 
       tx
-        .select({ count: tx.$count() })
+        .select({ count: tx.$count(suratKeluar) })
         .from(suratKeluar)
         .where(and(...conditions))
         .then((r) => Number(r[0]?.count ?? 0)),
@@ -417,8 +418,21 @@ export async function approveSurat(values: SuratApproveValues) {
     }
 
     const [pendudukData] = await tx
-      .select()
+      .select({
+        id: penduduk.id,
+        namaLengkap: penduduk.namaLengkap,
+        nikEncrypted: penduduk.nikEncrypted,
+        tempatLahir: penduduk.tempatLahir,
+        tanggalLahir: penduduk.tanggalLahir,
+        jenisKelamin: penduduk.jenisKelamin,
+        agama: penduduk.agama,
+        pekerjaan: penduduk.pekerjaan,
+        statusPerkawinan: penduduk.statusPerkawinan,
+        suku: penduduk.suku,
+        alamat: keluarga.alamat,
+      })
       .from(penduduk)
+      .leftJoin(keluarga, eq(penduduk.keluargaId, keluarga.id))
       .where(
         and(
           eq(penduduk.id, suratData.pendudukId!),
@@ -496,7 +510,7 @@ export async function approveSurat(values: SuratApproveValues) {
       tanggalTerbit: suratData.tanggalSurat,
       keperluan: suratData.keperluan ?? "",
       pemohonNama: pendudukData.namaLengkap,
-      pemohonNik: nikUtuh,
+      pemohonNik: nikUtuh ?? "-",
       pemohonTtl: `${pendudukData.tempatLahir ?? "-"}, ${pendudukData.tanggalLahir ?? "-"}`,
       pemohonJenisKelamin: pendudukData.jenisKelamin,
       pemohonAgama: pendudukData.agama ?? "-",

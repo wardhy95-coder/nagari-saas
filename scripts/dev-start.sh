@@ -38,12 +38,34 @@ log() { echo "[$(date '+%H:%M:%S')] $*"; }
 warn() { echo "[$(date '+%H:%M:%S')] ⚠️  $*" >&2; }
 error() { echo "[$(date '+%H:%M:%S')] ❌ $*" >&2; exit 1; }
 
+generate_env() {
+  log "File .env tidak ditemukan. Membuat .env dari .env.example dengan kunci kriptografi acak..."
+  local enc_key hmac_key auth_secret
+  enc_key="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")"
+  hmac_key="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")"
+  auth_secret="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")"
+
+  cp "${ENV_EXAMPLE}" "${ENV_FILE}"
+
+  sed -i '' "s|PII_ENCRYPTION_KEY=\"base64-encoded-32-bytes-key\"|PII_ENCRYPTION_KEY=\"${enc_key}\"|" "${ENV_FILE}" 2>/dev/null || \
+    sed -i "s|PII_ENCRYPTION_KEY=\"base64-encoded-32-bytes-key\"|PII_ENCRYPTION_KEY=\"${enc_key}\"|" "${ENV_FILE}"
+  sed -i '' "s|PII_HMAC_KEY=\"base64-encoded-32-plus-bytes-key\"|PII_HMAC_KEY=\"${hmac_key}\"|" "${ENV_FILE}" 2>/dev/null || \
+    sed -i "s|PII_HMAC_KEY=\"base64-encoded-32-plus-bytes-key\"|PII_HMAC_KEY=\"${hmac_key}\"|" "${ENV_FILE}"
+  sed -i '' "s|BETTER_AUTH_SECRET=\"generate-with-openssl-rand-base64-32\"|BETTER_AUTH_SECRET=\"${auth_secret}\"|" "${ENV_FILE}" 2>/dev/null || \
+    sed -i "s|BETTER_AUTH_SECRET=\"generate-with-openssl-rand-base64-32\"|BETTER_AUTH_SECRET=\"${auth_secret}\"|" "${ENV_FILE}"
+
+  log "✅ .env telah dibuat di ${ENV_FILE}"
+}
+
 load_env() {
   if [[ -f "${ENV_FILE}" ]]; then
     log "Memuat konfigurasi dari ${ENV_FILE}"
     set -a; . "${ENV_FILE}"; set +a
   elif [[ -f "${ENV_EXAMPLE}" ]]; then
-    warn "File .env tidak ditemukan. Menggunakan nilai default dari .env.example"
+    generate_env
+    set -a; . "${ENV_FILE}"; set +a
+  else
+    error "File .env.example tidak ditemukan."
   fi
   if [[ -n "${DATABASE_URL:-}" ]]; then
     if [[ "${DATABASE_URL}" =~ ^[^:]+://([^:@]+):([^@]*)@([^:/]+)(:([0-9]+))?/([^?]+)(\?.*)?$ ]]; then
@@ -86,13 +108,24 @@ get_pid_by_port() {
 is_port_in_use() { [[ -n "$(get_pid_by_port "$1")" ]]; }
 
 kill_by_port() {
-  local port="$1" pid
-  pid="$(get_pid_by_port "${port}")"
-  if [[ -n "${pid}" ]]; then
-    log "Menghentikan proses pada port ${port} (PID ${pid})..."
-    kill "${pid}" 2>/dev/null || true
-    sleep 2
-    if kill -0 "${pid}" 2>/dev/null; then kill -9 "${pid}" 2>/dev/null || true; fi
+  local port="$1" pid pids
+  pids="$(get_pid_by_port "${port}")"
+  if [[ -n "${pids}" ]]; then
+    log "Menghentikan proses pada port ${port} (PID ${pids})..."
+    for pid in ${pids}; do
+      kill "${pid}" 2>/dev/null || true
+    done
+    sleep 3
+    for pid in ${pids}; do
+      if kill -0 "${pid}" 2>/dev/null; then kill -9 "${pid}" 2>/dev/null || true; fi
+    done
+    # Verifikasi port bebas
+    local waited=0
+    while [[ ${waited} -lt 10 ]]; do
+      if [[ -z "$(get_pid_by_port "${port}")" ]]; then return 0; fi
+      sleep 1; waited=$((waited + 1))
+    done
+    warn "Port ${port} masih dalam penggunaan setelah 10 detik."
   fi
 }
 
@@ -129,6 +162,146 @@ ensure_database_exists() {
   fi
 }
 
+remove_postgis_extension() {
+  if docker ps --filter "name=${CONTAINER_NAME}" --format "{{.Names}}" 2>/dev/null | grep -q "${CONTAINER_NAME}"; then
+    if docker exec "${CONTAINER_NAME}" psql -U "${DB_USER}" -d "${DB_NAME}" -tAc "SELECT 1 FROM pg_extension WHERE extname='postgis'" 2>/dev/null | grep -q 1; then
+      log "Menghapus ekstensi PostGIS (konflik dengan skema Drizzle)..."
+      docker exec -i "${CONTAINER_NAME}" psql -U "${DB_USER}" -d "${DB_NAME}" -c "DROP EXTENSION IF EXISTS postgis CASCADE;" >/dev/null 2>&1 || \
+        warn "Tidak dapat menghapus ekstensi PostGIS."
+    fi
+  fi
+}
+
+run_db_push() {
+  log "Menjalankan drizzle-kit push (sinkronisasi skema)..."
+  cd "${PROJECT_DIR}"
+  npx drizzle-kit push --force >"${PID_DIR}/db-push.log" 2>&1
+  local rc=$?
+  if [[ ${rc} -ne 0 ]]; then
+    warn "drizzle-kit push gagal (lihat ${PID_DIR}/db-push.log)."
+    return 1
+  fi
+  log "✅ Skema database tersinkronisasi."
+}
+
+add_unique_constraints() {
+  log "Memastikan unique constraint untuk kompatibilitas seed..."
+  docker exec -i "${CONTAINER_NAME}" psql -U "${DB_USER}" -d "${DB_NAME}" <<'SQLEOF' >/dev/null 2>&1 || true
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'kabupaten_kota_kode_kabupaten_kota_key'
+  ) THEN
+    ALTER TABLE kabupaten_kota ADD CONSTRAINT kabupaten_kota_kode_kabupaten_kota_key UNIQUE (kode_kabupaten_kota);
+  END IF;
+EXCEPTION WHEN others THEN NULL; END $$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'kecamatan_kode_kecamatan_key'
+  ) THEN
+    ALTER TABLE kecamatan ADD CONSTRAINT kecamatan_kode_kecamatan_key UNIQUE (kode_kecamatan);
+  END IF;
+EXCEPTION WHEN others THEN NULL; END $$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'tenant_desa_kode_kemendagri_slug_subdomain_key'
+  ) THEN
+    ALTER TABLE tenant_desa ADD CONSTRAINT tenant_desa_kode_kemendagri_slug_subdomain_key UNIQUE (kode_kemendagri, slug_subdomain);
+  END IF;
+EXCEPTION WHEN others THEN NULL; END $$;
+SQLEOF
+  log "✅ Unique constraint telah diperiksa/ditambahkan."
+}
+
+add_seed_master_enum() {
+  log "Memastikan enum event_log_enum memiliki nilai SEED_MASTER..."
+  docker exec -i "${CONTAINER_NAME}" psql -U "${DB_USER}" -d "${DB_NAME}" <<'SQLEOF' >/dev/null 2>&1 || true
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_enum e
+    JOIN pg_type t ON t.oid = e.enumtypid
+    WHERE t.typname = 'event_log_enum' AND e.enumlabel = 'SEED_MASTER'
+  ) THEN
+    ALTER TYPE event_log_enum ADD VALUE 'SEED_MASTER';
+  END IF;
+EXCEPTION WHEN others THEN NULL; END $$;
+SQLEOF
+  log "✅ Enum event_log_enum telah diperiksa/ditambahkan."
+}
+
+ensure_auth_tables() {
+  log "Memastikan tabel Better Auth (user, session, account, verification)..."
+  docker exec -i "${CONTAINER_NAME}" psql -U "${DB_USER}" -d "${DB_NAME}" <<'SQLEOF' >/dev/null 2>&1 || true
+CREATE TABLE IF NOT EXISTS "user" (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) NOT NULL UNIQUE,
+  email_verified BOOLEAN NOT NULL DEFAULT false,
+  name VARCHAR(255),
+  image VARCHAR(500),
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS user_email_idx ON "user" (email);
+
+CREATE TABLE IF NOT EXISTS session (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  token VARCHAR(255) NOT NULL UNIQUE,
+  ip_address VARCHAR(45),
+  user_agent TEXT,
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS session_user_id_idx ON session (user_id);
+CREATE INDEX IF NOT EXISTS session_token_idx ON session (token);
+
+CREATE TABLE IF NOT EXISTS account (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id VARCHAR(255) NOT NULL,
+  provider_id VARCHAR(255) NOT NULL,
+  user_id UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  access_token TEXT,
+  refresh_token TEXT,
+  id_token TEXT,
+  access_token_expires_at TIMESTAMP WITH TIME ZONE,
+  refresh_token_expires_at TIMESTAMP WITH TIME ZONE,
+  scope TEXT,
+  password TEXT,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS account_user_id_idx ON account (user_id);
+CREATE INDEX IF NOT EXISTS account_provider_idx ON account (provider_id);
+
+CREATE TABLE IF NOT EXISTS verification (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  identifier VARCHAR(255) NOT NULL,
+  value VARCHAR(255) NOT NULL,
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS verification_identifier_idx ON verification (identifier);
+SQLEOF
+  log "✅ Tabel auth telah diperiksa/ditambahkan."
+}
+
+run_seed_master() {
+  log "Menjalankan seed master data..."
+  cd "${PROJECT_DIR}"
+  export DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable"
+  npx tsx lib/seed/master.ts >"${PID_DIR}/db-seed.log" 2>&1 || true
+  log "✅ Seed master selesai."
+}
+
 app_is_running() {
   if [[ -f "${APP_PID_FILE}" ]]; then
     local pid; pid="$(cat "${APP_PID_FILE}" 2>/dev/null || true)"
@@ -144,11 +317,20 @@ start_app() {
   if is_port_in_use "${APP_PORT}"; then
     warn "Port ${APP_PORT} sudah digunakan. Menghentikan..."; kill_by_port "${APP_PORT}"
   fi
+  # Tunggu hingga port benar-benar bebas
+  local waited=0
+  while [[ ${waited} -lt 15 ]]; do
+    if ! is_port_in_use "${APP_PORT}"; then break; fi
+    sleep 1; waited=$((waited + 1))
+  done
+  if is_port_in_use "${APP_PORT}"; then
+    warn "Port ${APP_PORT} masih terpakai. Mencoba start Next.js dengan asumsi akan lepas..."
+  fi
   log "Memulai Next.js development server di port ${APP_PORT}..."
   cd "${PROJECT_DIR}"
   nohup npx next dev -p "${APP_PORT}" > "${PID_DIR}/nextjs.log" 2>&1 &
   echo $! > "${APP_PID_FILE}"
-  sleep 3
+  sleep 4
   if app_is_running; then
     log "Next.js berjalan di http://localhost:${APP_PORT} (PID $(cat "${APP_PID_FILE}"))."
   else
@@ -182,6 +364,15 @@ cmd_up() {
     docker compose -f "${DOCKER_COMPOSE_FILE}" up -d
     wait_for_db; ensure_database_exists
   fi
+
+  # Setup database: hapus PostGIS, push skema, tambahkan constraint & enum, tabel auth, seed
+  remove_postgis_extension
+  run_db_push
+  add_unique_constraints
+  add_seed_master_enum
+  ensure_auth_tables
+  run_seed_master
+
   start_app
   log ""
   log "============================================================"

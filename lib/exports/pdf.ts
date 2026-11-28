@@ -71,7 +71,7 @@ export async function generatePendudukPdfBuffer(
 
     y -= 20;
     if (y < 60) {
-      page.addPage();
+      pdfDoc.addPage();
       y = pageHeight - 50;
     }
   }
