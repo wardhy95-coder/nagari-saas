@@ -1,19 +1,23 @@
+import React from "react";
 import { headers } from "next/headers";
 import { getSuratList, getSuratFilterOptions } from "./actions";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CheckCircle, Clock, AlertCircle, RefreshCw, FileText } from "lucide-react";
 
 function statusBadge(status: string) {
-  const variants: Record<string, string> = {
-    DRAFT: "badge-outline",
-    MENUNGGU_PERIKSA: "badge-blue",
-    MENUNGGU_TTD: "badge-yellow",
-    SELESAI: "badge-green",
-    DITOLAK: "badge-red",
+  const variants: Record<string, { variant: string; label: string; Icon: any }> = {
+    DRAFT: { variant: "outline", label: "Draft", Icon: RefreshCw },
+    MENUNGGU_PERIKSA: { variant: "blue", label: "Menunggu Periksa", Icon: Clock },
+    MENUNGGU_TTD: { variant: "yellow", label: "Menunggu TTD", Icon: Clock },
+    SELESAI: { variant: "emerald", label: "Selesai", Icon: CheckCircle },
+    DITOLAK: { variant: "error", label: "Ditolak", Icon: AlertCircle },
   };
+  const conf = variants[status] || { variant: "outline", label: status, Icon: FileText };
   return (
-    <Badge variant={variants[status] as any || "outline"}>
-      {status.replace(/_/g, " ").toLowerCase()}
+    <Badge variant={conf.variant as any} className="flex items-center gap-1.5">
+      {conf.Icon ? React.createElement(conf.Icon as any, { className: "w-3 h-3" }) : null}
+      {conf.label}
     </Badge>
   );
 }
@@ -51,16 +55,16 @@ export default async function SuratListPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Daftar Surat</h1>
+          <h1 className="text-2xl font-bold text-slate-900 tabular-nums">Daftar Surat</h1>
           <p className="text-slate-600 mt-1">
             Kelola penerbitan surat resmi dengan penomoran otomatis dan QR Code.
           </p>
         </div>
         <a
           href="/surat/buat"
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition"
+          className="flex items-center gap-2 px-4 py-2 bg-emerald-700 text-white rounded-xl font-medium hover:bg-emerald-800 transition"
         >
-          + Buat Surat Baru
+          <FileText className="w-4 h-4" /> + Buat Surat Baru
         </a>
       </div>
 
@@ -124,7 +128,7 @@ export default async function SuratListPage() {
             ) : (
               data.map((surat) => (
                 <TableRow key={surat.id}>
-                  <TableCell className="font-mono text-sm">
+                  <TableCell className="font-mono text-sm tabular-nums">
                     {surat.nomorSurat}
                   </TableCell>
                   <TableCell className="text-sm">{surat.tanggalSurat}</TableCell>
@@ -138,14 +142,14 @@ export default async function SuratListPage() {
                   <TableCell className="text-sm flex gap-2">
                     <a
                       href={`/surat/${surat.id}`}
-                      className="text-blue-600 hover:underline text-sm"
+                      className="text-emerald-600 hover:underline text-sm"
                     >
                       Detail
                     </a>
                     {surat.status === "SELESAI" && (
                       <a
                         href={`/surat/${surat.id}/cetak`}
-                        className="text-green-600 hover:underline text-sm"
+                        className="text-emerald-600 hover:underline text-sm"
                       >
                         Cetak
                       </a>

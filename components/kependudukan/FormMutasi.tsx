@@ -23,8 +23,8 @@ import {
   MutasiFormValues,
   mutasiFormSchema,
 } from "@/lib/validations/mutasi";
-import { createMutasi } from "@/app/(kependudukan)/mutasi/actions";
-import { getPendudukOptions } from "@/app/(kependudukan)/penduduk/actions";
+import { createMutasi } from "@/app/kependudukan/mutasi/actions";
+import { getPendudukOptions } from "@/app/kependudukan/penduduk/actions";
 import { Plus, Save, Loader2, Upload } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -211,7 +211,6 @@ export function FormMutasi({
           </form>
         </SheetContent>
       </Sheet>
-    </Sheet>
   );
 }
 

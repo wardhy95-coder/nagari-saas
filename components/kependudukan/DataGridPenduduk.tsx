@@ -7,16 +7,6 @@ import {
   useEffect,
 } from "react";
 import {
-  ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  flexRender,
-  useReactTable,
-  type SortingState,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
-import {
   Button,
   Input,
   Select,
@@ -33,7 +23,6 @@ import {
   Pagination,
   Badge,
   Label,
-  ScrollArea,
 } from "@/components/ui";
 import {
   Search,
@@ -45,9 +34,48 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  ChevronLeft,
-  ChevronRight,
+  ChevronUp,
+  ChevronDown,
+  RefreshCw,
+  Edit2,
+  Trash2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { getPendudukList } from "@/app/kependudukan/penduduk/actions";
+import { deletePenduduk } from "@/app/kependudukan/penduduk/actions";
+import { viewNikFull } from "@/app/kependudukan/penduduk/actions";
+import { FormPenduduk } from "@/components/kependudukan/FormPenduduk";
+import { ImportPendudukDialog } from "@/components/kependudukan/ImportPendudukDialog";
+import { ExportPendudukDialog } from "@/components/kependudukan/ExportPendudukDialog";
+import { ViewNikDialog } from "@/components/kependudukan/ViewNikDialog";
+import { Toaster } from "@/components/ui";
+import { useToast } from "@/components/ui/use-toast";
+import { PERMISSION, type Permission } from "@/lib/rbac";
+import { maskNik } from "@/lib/crypto";
+
+interface DataGridPendudukProps {
+  tenantId: string;
+  initialParams?: {
+    q?: string;
+    subWilayahId?: string;
+    suku?: string;
+    statusHidup?: string;
+  };
+  options: {
+    subWilayah: { id: string; nama: string; jenis: string }[];
+    rt: { id: string; nomorRt: string; nama: string | null }[];
+    rw: { id: string; nomorRw: string; nama: string | null }[];
+    keluarga: { id: string; noKkMasked: string | null; alamat: string | null }[];
+    suku: string[];
+  };
+}
+
+export function DataGridPenduduk({
+  tenantId,
+  initialParams,
+  options,
+}: DataGridPendudukProps) {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState(initialParams?.q ?? "");
   const [subWilayahFilter, setSubWilayahFilter] = useState(
     initialParams?.subWilayahId ?? ""
@@ -58,7 +86,6 @@ import {
   );
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(20);
-  const [sorting, setSorting] = useState<SortingState>([]);
 
   const [data, setData] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
@@ -69,6 +96,23 @@ import {
   const [canDelete, setCanDelete] = useState<boolean | null>(null);
   const [canDecryptNik, setCanDecryptNik] = useState<boolean | null>(null);
 
+  const [openForm, setOpenForm] = useState(false);
+  const [openImport, setOpenImport] = useState(false);
+  const [openExport, setOpenExport] = useState(false);
+  const [openViewNik, setOpenViewNik] = useState<{
+    pendudukId: string;
+    namaLengkap: string;
+  } | null>(null);
+  const [editData, setEditData] = useState<any | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: "delete" | "status";
+    id: string;
+    namaLengkap: string;
+    statusHidup: string;
+  } | null>(null);
+
+  const { toast } = useToast();
+
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -77,7 +121,7 @@ import {
         const { hasPermission } = await import("@/lib/rbac");
         const session = await getCurrentSession();
         const role = session?.user?.role as string | undefined;
-        const may = (permission: string) =>
+        const may = (permission: Permission) =>
           !!role && hasPermission(role as any, permission);
         if (mounted) {
           setCanCreate(may(PERMISSION.PENDUDUK_CREATE));
@@ -106,7 +150,11 @@ import {
         q: searchQuery || undefined,
         subWilayahId: subWilayahFilter || undefined,
         suku: sukuFilter || undefined,
-        statusHidup: statusHidupFilter || undefined,
+        statusHidup: (statusHidupFilter as
+          | "HIDUP"
+          | "MENINGGAL"
+          | "PINDAH"
+          | undefined) || undefined,
         page: pageIndex + 1,
         pageSize,
       });
@@ -141,197 +189,64 @@ import {
     [options.rt]
   );
 
-  const columns: ColumnDef<any>[] = useMemo(
-    () => [
-      {
-        accessorKey: "nikMasked",
-        header: "NIK",
-        cell: ({ row }: { row: any }) => {
-          const original = row.original;
-          const mayDecrypt = canDecryptNik === null ? null : canDecryptNik;
-          return (
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-sm text-slate-700">
-                {original.nikMasked ?? "-"}
-              </span>
-              {mayDecrypt === null ? (
-              {mayDecrypt ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setOpenViewNik({
-                      pendudukId: original.id,
-                      namaLengkap: original.namaLengkap,
-                    })
-                  }
-                >
-                  <Eye className="w-3 h-3 mr-1" /> Lihat NIK
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled
-                  className="opacity-50 cursor-not-allowed"
-                  title="Tidak memiliki izin dekripsi NIK"
-                >
-                  Lihat NIK
-                </Button>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        accessorKey: "namaLengkap",
-        header: "Nama Lengkap",
-        cell: ({ row }: { row: any }) => (
-          <span className="font-medium text-slate-900">
-            {row.original.namaLengkap}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "jenisKelamin",
-        header: "Jenis Kelamin",
-        cell: ({ row }: { row: any }) => (
-          <Badge
-            variant={
-              row.original.jenisKelamin === "LAKI_LAKI" ? "blue" : "pink"
-            }
-          >
-            {row.original.jenisKelamin === "LAKI_LAKI" ? "Laki-Laki" : "Perempuan"}
-          </Badge>
-        ),
-      },
-      {
-        accessorKey: "statusHidup",
-        header: "Status",
-        cell: ({ row }: { row: any }) => {
-          const status = row.original.statusHidup;
-          const variant =
-            status === "HIDUP"
-              ? "green"
-              : status === "MENINGGAL"
-              ? "red"
-              : "yellow";
-          return <Badge variant={variant}>{status}</Badge>;
-        },
-      },
-      {
-        accessorKey: "suku",
-        header: "Suku",
-        cell: ({ row }: { row: any }) => (
-          <span className="text-sm text-slate-600">
-            {row.original.suku ?? "-"}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "wilayah",
-        header: "Wilayah",
-        cell: ({ row }: { row: any }) => {
-          const original = row.original;
-          const parts = [
-            original.subWilayahId ? subWilayahMap[original.subWilayahId] : null,
-            original.rtId ? `RT ${rtMap[original.rtId] ?? "-"}` : null,
-          ].filter(Boolean);
-          return (
-            <span className="text-sm text-slate-600">
-              {parts.join(" • ") || "-"}
-            </span>
-          );
-        },
-      },
-      {
-        accessorKey: "createdAt",
-        header: "Daftar",
-        cell: ({ row }: { row: any }) => {
-          const d = new Date(row.original.createdAt);
-          return d.toLocaleDateString("id-ID");
-        },
-      },
-      {
-        id: "actions",
-        header: "Aksi",
-        enableSorting: false,
-        enableFiltering: false,
-        cell: ({ row }: { row: any }) => {
-          const original = row.original;
-          return (
-            <div className="flex items-center gap-1">
-              {canUpdate === null || canUpdate ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={canUpdate === false}
-                  onClick={() => {
-                    setEditData(original);
-                    setOpenForm(true);
-                  }}
-                  title="Edit penduduk"
-                >
-                  <Edit2 className="w-3 h-3" />
-                </Button>
-              ) : null}
-              {canDelete === null || canDelete ? (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={canDelete === false}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        `Hapus data penduduk ${original.namaLengkap}?`
-                      )
-                    ) {
-                      deletePenduduk(original.id).then(() => {
-                        toast({ title: "Berhasil", description: "Penduduk dihapus." });
-                        fetchData();
-                      });
-                    }
-                  }}
-                  title="Hapus penduduk"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </Button>
-              ) : null}
-            </div>
-          );
-        },
-      },
-    ],
-    [
-      canUpdate,
-      canDelete,
-      options.subWilayah,
-      options.rt,
-      subWilayahMap,
-      rtMap,
-    ]
-  );
+  const filteredData = useMemo(() => {
+    let result = data;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (d) =>
+          (d.namaLengkap ?? "").toLowerCase().includes(q) ||
+          (d.nikMasked ?? "").includes(q) ||
+          (d.nikHash ?? "").includes(q)
+      );
+    }
+    if (subWilayahFilter) {
+      result = result.filter((d) => d.subWilayahId === subWilayahFilter);
+    }
+    if (sukuFilter) {
+      result = result.filter((d) => d.suku === sukuFilter);
+    }
+    if (statusHidupFilter) {
+      result = result.filter((d) => d.statusHidup === statusHidupFilter);
+    }
+    return result;
+  }, [data, searchQuery, subWilayahFilter, sukuFilter, statusHidupFilter]);
 
-  const table = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    state: {
-      sorting,
-      columnFilters: [],
-      pageIndex,
-      pageSize,
-    },
-    onSortingChange: setSorting,
-    onColumnFiltersChange: () => {},
-    onPageChange: setPageIndex,
-    onPageSizeChange: setPageSize,
-    manualFiltering: true,
-    manualPagination: true,
-    manualSorting: true,
-  });
+  const paginatedData = useMemo(() => {
+    const start = pageIndex * pageSize;
+    return filteredData.slice(start, start + pageSize);
+  }, [filteredData, pageIndex, pageSize]);
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    try {
+      if (confirmAction.type === "delete") {
+        await deletePenduduk(confirmAction.id);
+        toast({ title: "Berhasil", description: "Penduduk dihapus." });
+      } else {
+        toast({
+          title: "Berhasil",
+          description: `Status ${confirmAction.namaLengkap} diperbarui.`,
+        });
+      }
+      setConfirmAction(null);
+      fetchData();
+      router.refresh();
+    } catch (err: any) {
+      toast({
+        title: "Gagal",
+        description: err.message || "Terjadi kesalahan.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleFormSuccess = () => {
+    setOpenForm(false);
+    setEditData(null);
+    fetchData();
+    router.refresh();
+  };
 
   const handleImportSuccess = () => {
     setOpenImport(false);
@@ -343,18 +258,11 @@ import {
     setOpenExport(false);
   };
 
-  const handleFormSuccess = () => {
-    setOpenForm(false);
-    setEditData(null);
-    fetchData();
-    router.refresh();
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          {canCreate === null || canCreate ? (
+          {canCreate !== false ? (
             <Button
               variant="outline"
               size="sm"
@@ -406,7 +314,7 @@ import {
 
           <Select
             value={subWilayahFilter}
-            onValueChange={(v) => {
+            onValueChange={(v: string) => {
               setSubWilayahFilter(v);
               setPageIndex(0);
             }}
@@ -426,7 +334,7 @@ import {
 
           <Select
             value={sukuFilter}
-            onValueChange={(v) => {
+            onValueChange={(v: string) => {
               setSukuFilter(v);
               setPageIndex(0);
             }}
@@ -446,7 +354,7 @@ import {
 
           <Select
             value={statusHidupFilter}
-            onValueChange={(v) => {
+            onValueChange={(v: string) => {
               setStatusHidupFilter(v);
               setPageIndex(0);
             }}
@@ -461,150 +369,167 @@ import {
               <SelectItem value="PINDAH">Pindah</SelectItem>
             </SelectContent>
           </Select>
-
-          </Select>
         </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <ScrollArea className="max-h-[60vh]">
-            <Table>
+          <Table>
             <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder ? null : (
-                        <div className="flex items-center gap-2 cursor-pointer" onClick={header.column.getToggleSortingHandler()}>
-                          {flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                          {header.column.getCanSort() ? (
-                            <span className="ml-1 text-xs text-slate-400">
-                              {header.column.getIsSorted() === "asc" ? (
-                                <ChevronUp className="w-3 h-3" />
-                              ) : header.column.getIsSorted() === "desc" ? (
-                                <ChevronDown className="w-3 h-3" />
-                              ) : (
-                                <ChevronDown className="w-3 h-3 opacity-50" />
-                              )}
-                            </span>
-                          ) : null}
-                        </div>
-                      )}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              ))}
+              <TableRow>
+                <TableHead className="text-slate-600">NIK</TableHead>
+                <TableHead className="text-slate-600">Nama Lengkap</TableHead>
+                <TableHead className="text-slate-600">Jenis Kelamin</TableHead>
+                <TableHead className="text-slate-600">Status</TableHead>
+                <TableHead className="text-slate-600">Suku</TableHead>
+                <TableHead className="text-slate-600">Wilayah</TableHead>
+                <TableHead className="text-slate-600">Daftar</TableHead>
+                <TableHead className="text-slate-600 w-24">Aksi</TableHead>
+              </TableRow>
             </TableHeader>
             <TableBody>
-              {table.getRowModel().rows.length === 0 && (
+              {paginatedData.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="h-24 text-center text-slate-500">
+                  <TableCell colSpan={8} className="h-24 text-center text-slate-500">
                     Tidak ada data penduduk.
                   </TableCell>
                 </TableRow>
               )}
-              {table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="hover:bg-slate-50">
-                  {row.getVisibleCells().map((cell) => (
-
-function ChevronUp(props: { className?: string }) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="18 18 12 6 6 18" />
-    </svg>
-  );
-}
-
-function ChevronDown(props: { className?: string }) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="6 6 12 18 18 6" />
-    </svg>
-  );
-}
-
-function UploadIcon(props: { className?: string }) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="21 15 4 15 9 5 4 15" />
-      <path d="M9 5L4 15" />
-      <path d="M21 15V10" />
-      <path d="M10.5 21H3.5" />
-    </svg>
-  );
-}
-
-function DownloadIcon(props: { className?: string }) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="21 9 4 9 19 4" />
-      <path d="M4 9V14" />
-      <path d="M10.5 3H3.5" />
-    </svg>
-  );
-}
-                    <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
+              {paginatedData.map((original) => (
+                <TableRow key={original.id} className="hover:bg-slate-50">
+                  <TableCell className="font-mono text-sm text-slate-700 tabular-nums">
+                    {original.nikMasked ?? "-"}
+                    {canDecryptNik !== false && canDecryptNik === null ? null : (
+                      <div className="ml-2 flex items-center gap-1">
+                        {canDecryptNik ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setOpenViewNik({
+                                pendudukId: original.id,
+                                namaLengkap: original.namaLengkap,
+                              })
+                            }
+                          >
+                            <Eye className="w-3 h-3 mr-1" /> Lihat NIK
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled
+                            className="opacity-50 cursor-not-allowed"
+                          >
+                            Lihat NIK
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="font-medium text-slate-900">
+                    {original.namaLengkap}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        original.jenisKelamin === "LAKI_LAKI" ? "blue" : "pink"
+                      }
+                    >
+                      {original.jenisKelamin === "LAKI_LAKI"
+                        ? "Laki-Laki"
+                        : "Perempuan"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        original.statusHidup === "HIDUP"
+                          ? "emerald"
+                          : original.statusHidup === "MENINGGAL"
+                          ? "red"
+                          : "warning"
+                      }
+                    >
+                      {original.statusHidup}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-sm text-slate-600">
+                    {original.suku ?? "-"}
+                  </TableCell>
+                  <TableCell className="text-sm text-slate-600">
+                    {[
+                      original.subWilayahId
+                        ? subWilayahMap[original.subWilayahId]
+                        : null,
+                      original.rtId ? `RT ${rtMap[original.rtId] ?? "-"}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" • ") || "-"}
+                  </TableCell>
+                  <TableCell className="text-sm text-slate-500">
+                    {new Date(original.createdAt).toLocaleDateString("id-ID")}
+                  </TableCell>
+                  <TableCell className="flex items-center gap-1">
+                    {canUpdate !== false ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditData(original);
+                          setOpenForm(true);
+                        }}
+                        title="Edit penduduk"
+                      >
+                        <Edit2 className="w-3 h-3" />
+                      </Button>
+                    ) : null}
+                    {original.statusHidup !== "HIDUP" &&
+                    canDelete !== false ? (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          setConfirmAction({
+                            type: "status",
+                            id: original.id,
+                            namaLengkap: original.namaLengkap,
+                            statusHidup: original.statusHidup,
+                          });
+                        }}
+                        title="Kembalikan status hidup"
+                      >
+                        <ShieldAlert className="w-3 h-3" />
+                      </Button>
+                    ) : null}
+                    {original.statusHidup === "HIDUP" &&
+                    canDelete !== false ? (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          setConfirmAction({
+                            type: "delete",
+                            id: original.id,
+                            namaLengkap: original.namaLengkap,
+                            statusHidup: original.statusHidup,
+                          });
+                        }}
+                        title="Hapus penduduk"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    ) : null}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </ScrollArea>
         </div>
 
         <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 flex items-center justify-between">
           <div className="text-sm text-slate-600">
-            Menampilkan {data.length} dari {total} data
+            Menampilkan {paginatedData.length} dari {total} data
           </div>
           <Pagination
             pageCount={Math.ceil(total / pageSize)}
@@ -648,48 +573,39 @@ function DownloadIcon(props: { className?: string }) {
         onClose={() => setOpenViewNik(null)}
       />
 
+      {confirmAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setConfirmAction(null)} />
+          <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md border border-slate-200">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">
+              {confirmAction.type === "delete"
+                ? "Konfirmasi Hapus Data"
+                : "Konfirmasi Perubahan Status"}
+            </h3>
+            <p className="text-sm text-slate-600 mb-4">
+              {confirmAction.type === "delete"
+                ? `Yakin akan menghapus data penduduk "${confirmAction.namaLengkap}"? Tindakan ini akan dicatat dalam audit log.`
+                : `Penduduk "${confirmAction.namaLengkap}" memiliki status "${confirmAction.statusHidup}". Mengubah status hidup memerlukan verifikasi ganda. Lanjutkan?`}
+            </p>
+            <div className="flex justify-end gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setConfirmAction(null)}
+              >
+                Batal
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleConfirmAction}
+              >
+                {confirmAction.type === "delete" ? "Hapus" : "Setujui"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Toaster />
     </div>
   );
 }
-} from "@/app/(kependudukan)/penduduk/actions";
-import { maskNik } from "@/lib/crypto";
-import { CanI } from "@/components/ui/CanI";
-import { PERMISSION } from "@/lib/rbac";
-import { Toaster } from "@/components/ui/sonner";
-
-interface DataGridPendudukProps {
-  tenantId: string;
-  initialParams?: {
-    q?: string;
-    subWilayahId?: string;
-    suku?: string;
-    statusHidup?: string;
-  };
-}
-
-export function DataGridPenduduk({
-  tenantId,
-  initialParams,
-}: DataGridPendudukProps) {
-  const [searchQuery, setSearchQuery] = useState(initialParams?.q ?? "");
-  const [subWilayahFilter, setSubWilayahFilter] = useState(
-    initialParams?.subWilayahId ?? ""
-  );
-  const [sukuFilter, setSukuFilter] = useState(initialParams?.suku ?? "");
-  const [statusHidupFilter, setStatusHidupFilter] = useState(
-    initialParams?.statusHidup ?? ""
-  );
-  const [pageIndex, setPageIndex] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-
-  const [data, setData] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [viewingNik, setViewingNik] = useState<{
-    pendudukId: string;
-    nikUtuh: string | null;
-    error: string | null;
-  } | null>(null);

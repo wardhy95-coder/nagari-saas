@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
-import { Button } from "@/components/ui";
-import { Badge } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { FormMutasi } from "@/components/kependudukan/FormMutasi";
 import { getMutasiList } from "@/app/kependudukan/mutasi/actions";
 import { getPendudukOptions } from "@/app/kependudukan/penduduk/actions";
 import { mutasiSearchSchema } from "@/lib/validations/mutasi";
-import { Plus, LinkExternal } from "lucide-react";
+import { Plus, ExternalLink } from "lucide-react";
 
 export default async function MutasiPage() {
   const headerStore = await headers();
@@ -45,14 +45,14 @@ export default async function MutasiPage() {
     LAHIR: "blue",
     MATI: "red",
     PINDAH_KELUAR: "yellow",
-    DATANG: "green",
+    DATANG: "emerald",
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Mutasi Penduduk</h1>
+          <h1 className="text-2xl font-bold text-slate-900 tabular-nums">Mutasi Penduduk</h1>
           <p className="text-slate-600 mt-1">
             Pencatatan kelahiran, kematian, pindah keluar, dan datang.
           </p>
@@ -62,7 +62,7 @@ export default async function MutasiPage() {
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-slate-900">Riwayat Mutasi</h2>
+          <h2 className="text-lg font-bold text-slate-900 tabular-nums">Riwayat Mutasi</h2>
           <Button variant="outline" size="sm">
             <Plus className="w-4 h-4 mr-2" /> Catat Mutasi Baru
           </Button>
@@ -99,7 +99,7 @@ export default async function MutasiPage() {
                   </td>
                   <td className="p-3 font-medium">{m.namaLengkap ?? "-"}</td>
                   <td className="p-3">
-                    <Badge variant={jenisVariant[m.jenisMutasi] ?? "outline"}>
+                    <Badge variant={jenisVariant[m.jenisMutasi] as any}>
                       {jenisLabel[m.jenisMutasi] ?? m.jenisMutasi}
                     </Badge>
                   </td>
@@ -112,9 +112,9 @@ export default async function MutasiPage() {
                         href={m.buktiFileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+                        className="text-sm text-emerald-600 hover:underline flex items-center gap-1"
                       >
-                        <LinkExternal className="w-3 h-3" /> Lihat
+                        <ExternalLink className="w-3 h-3" /> Lihat
                       </a>
                     ) : (
                       <span className="text-slate-400 text-xs">-</span>

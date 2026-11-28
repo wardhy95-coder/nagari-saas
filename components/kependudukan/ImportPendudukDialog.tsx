@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui";
-import { Button } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { Upload, Loader2, X, CheckCircle, AlertTriangle } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -60,6 +60,13 @@ export function ImportPendudukDialog({
     if (!nama || String(nama).trim().length < 2) {
       rowErrors.push({ row: index + 2, field: "Nama", message: "Nama minimal 2 karakter" });
     }
+    if (!jenisKelamin || !["LAKI_LAKI", "PEREMPUAN"].includes(String(jenisKelamin))) {
+      rowErrors.push({ row: index + 2, field: "Jenis Kelamin", message: "Harus LAKI_LAKI atau PEREMPUAN" });
+    }
+
+    return rowErrors;
+  };
+
   const handlePreview = () => {
     const rows = preview as any[][];
     const dataRows = rows.slice(1);
@@ -105,6 +112,17 @@ export function ImportPendudukDialog({
       });
       const result = await res.json();
       setImportResult(result);
+      setStep("result");
+      if (result.success > 0) {
+        onSuccess?.();
+      }
+    } catch (err: any) {
+      alert(err.message || "Gagal mengimpor data");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   if (!open) return null;
 
   return (
@@ -118,7 +136,7 @@ export function ImportPendudukDialog({
         </DialogHeader>
 
         {step === "upload" && (
-          <div className="p-8 text-center border-2 border-dashed border-slate-300 rounded-xl hover:border-blue-500 transition">
+          <div className="p-8 text-center border-2 border-dashed border-slate-300 rounded-xl hover:border-emerald-500 transition">
             <Upload className="h-12 w-12 text-slate-400 mx-auto mb-4" />
             <p className="text-sm text-slate-600 mb-4">Klik atau seret file Excel/CSV di sini</p>
             <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileChange} className="hidden" />
@@ -161,7 +179,7 @@ export function ImportPendudukDialog({
                   {preview.slice(0, 20).map((row, i) => (
                     <tr key={i} className="border-b">
                       <td className="p-3">{i + 1}</td>
-                      <td className="p-3 font-mono">{row.nik}</td>
+                      <td className="p-3 font-mono tabular-nums">{row.nik}</td>
                       <td className="p-3">{row.namaLengkap}</td>
                       <td className="p-3">{row.jenisKelamin}</td>
                       <td className="p-3">{row.tempatLahir || "-"}</td>
@@ -191,7 +209,7 @@ export function ImportPendudukDialog({
 
         {step === "result" && (
           <div className="p-8 text-center">
-            <CheckCircle className="h-12 w-12 text-green-600 mx-auto mb-4" />
+            <CheckCircle className="h-12 w-12 text-emerald-600 mx-auto mb-4" />
             <h3 className="text-lg font-bold text-slate-900">Impor Selesai</h3>
             <p className="text-slate-600 mb-6">
               Berhasil: <span className="font-semibold">{importResult?.success ?? 0}</span> baris<br />
@@ -215,19 +233,3 @@ export function ImportPendudukDialog({
     </Dialog>
   );
 }
-      setStep("result");
-      if (result.success > 0) {
-        onSuccess?.();
-      }
-    } catch (err: any) {
-      alert(err.message || "Gagal mengimpor data");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-    if (!jenisKelamin || !["LAKI_LAKI", "PEREMPUAN"].includes(String(jenisKelamin))) {
-      rowErrors.push({ row: index + 2, field: "Jenis Kelamin", message: "Harus LAKI_LAKI atau PEREMPUAN" });
-    }
-
-    return rowErrors;
-  };

@@ -5,6 +5,15 @@
 @layer base {
   :root {
     --radius: 0.5rem;
+    /* Palet civic/enterprise: Emerald aksen, Slate latar */
+    --primary: 15 100 38;        /* emerald-700 */
+    --primary-hover: 12 100 32;  /* emerald-800 */
+    --primary-foreground: 255 255 255;
+    --surface: 248 250 252;      /* slate-50 */
+    --surface-foreground: 15 23 42; /* slate-900 */
+    --border: 226 232 240;       /* slate-200 */
+    --muted: 148 163 184;        /* slate-400 */
+    --muted-foreground: 100 116 139; /* slate-500 */
   }
 
   body {
@@ -15,5 +24,8 @@
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
