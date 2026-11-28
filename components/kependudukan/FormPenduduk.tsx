@@ -24,7 +24,7 @@ import {
   pendudukCreateSchema,
   pendudukUpdateSchema,
 } from "@/lib/validations/penduduk";
-import { createPenduduk, updatePenduduk } from "@/app/(kependudukan)/penduduk/actions";
+import { createPenduduk, updatePenduduk } from "@/app/kependudukan/penduduk/actions";
 import { Plus, Save, X, Loader2, ShieldAlert } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 

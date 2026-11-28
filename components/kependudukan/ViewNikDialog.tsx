@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui";
 import { Button } from "@/components/ui";
 import { Eye, EyeOff, Loader2, X, ShieldAlert, Copy } from "lucide-react";
-import { viewNikFull } from "@/app/(kependudukan)/penduduk/actions";
+import { viewNikFull } from "@/app/kependudukan/penduduk/actions";
 import { useToast } from "@/components/ui/use-toast";
 
 interface ViewNikDialogProps {

@@ -2,8 +2,8 @@ import { headers } from "next/headers";
 import { Button } from "@/components/ui";
 import { Badge } from "@/components/ui";
 import { FormMutasi } from "@/components/kependudukan/FormMutasi";
-import { getMutasiList } from "@/app/(kependudukan)/mutasi/actions";
-import { getPendudukOptions } from "@/app/(kependudukan)/penduduk/actions";
+import { getMutasiList } from "@/app/kependudukan/mutasi/actions";
+import { getPendudukOptions } from "@/app/kependudukan/penduduk/actions";
 import { mutasiSearchSchema } from "@/lib/validations/mutasi";
 import { Plus, LinkExternal } from "lucide-react";
 

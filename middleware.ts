@@ -29,6 +29,7 @@ export async function middleware(request: NextRequest) {
 
   // --- Bypass untuk rute yang tidak perlu konteks tenant ---
   if (
+    pathname === '/' ||
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/api/tenant') ||
     pathname.startsWith('/superadmin') ||

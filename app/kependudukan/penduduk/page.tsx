@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { DataGridPenduduk } from "@/components/kependudukan/DataGridPenduduk";
 import { FormPenduduk } from "@/components/kependudukan/FormPenduduk";
-import { getPendudukFilterOptions } from "@/app/(kependudukan)/penduduk/actions";
+import { getPendudukFilterOptions } from "@/app/kependudukan/penduduk/actions";
 
 export default async function PendudukPage() {
   const headerStore = await headers();
