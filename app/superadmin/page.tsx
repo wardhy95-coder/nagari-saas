@@ -65,9 +65,15 @@ export default async function SuperadminPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <div>
-          <h1 className="text-2xl font-bold text-navy sm:text-3xl">Dashboard Pengawas</h1>
-          <p className="mt-1 text-sm text-slate-600">Ringkasan seluruh nagari di platform.</p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-navy sm:text-3xl">Dashboard Pengawas</h1>
+            <p className="mt-1 text-sm text-slate-600">Ringkasan seluruh nagari di platform.</p>
+          </div>
+          <Link href="/superadmin/pengguna" className="btn-primary gap-2">
+            <Users className="h-4 w-4" />
+            Kelola Pengguna
+          </Link>
         </div>
 
         {gagal || !d ? (
