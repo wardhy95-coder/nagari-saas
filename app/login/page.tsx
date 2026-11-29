@@ -3,20 +3,36 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { Mail, Lock, ShieldAlert, ArrowRight } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  ShieldAlert,
+  ArrowRight,
+  Building2,
+  Check,
+  Loader2,
+} from "lucide-react";
 import { isLocalSuperadminMode } from "@/lib/superadmin-mode";
 
 const isLocal = isLocalSuperadminMode();
+
+const highlights = [
+  "Data setiap nagari terisolasi di tingkat database",
+  "NIK terenkripsi AES-256-GCM, tampil masked",
+  "Audit log append-only sesuai UU PDP",
+];
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
       const response = await authClient.signIn.email({
@@ -29,83 +45,171 @@ export default function LoginPage() {
         return;
       }
 
-      router.push((response.data?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN_NASIONAL" ? "/superadmin" : "/kependudukan");
+      router.push(
+        (response.data?.user as { role?: string } | undefined)?.role ===
+          "SUPER_ADMIN_NASIONAL"
+          ? "/superadmin"
+          : "/kependudukan"
+      );
       router.refresh();
     } catch (err) {
       setError("Terjadi kesalahan saat login.");
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Masuk</h1>
-            <p className="text-sm text-slate-500">Akses sistem desa/nagari Anda.</p>
+    <div className="grid min-h-screen bg-canvas lg:grid-cols-2">
+      {/* Panel merek (desktop) */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand-500 p-12 text-white lg:flex">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-white/5" />
+        <div className="pointer-events-none absolute bottom-24 right-16 h-24 w-24 rounded-full bg-amber-400/30" />
+
+        <div className="relative flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+            <Building2 className="h-6 w-6" />
           </div>
-          {isLocal && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded bg-amber-500/10 border border-amber-200">
-              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">superadmin lokal</span>
-            </div>
-          )}
+          <span className="text-xl font-bold tracking-tight">Nagari SaaS</span>
         </div>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm border border-red-100 flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4" /> {error}
+        <div className="relative space-y-8">
+          <div className="space-y-4">
+            <h2 className="text-4xl font-bold leading-tight">
+              Digitalisasi pemerintahan
+              <br />
+              desa &amp; nagari.
+            </h2>
+            <p className="max-w-md text-base text-white/80">
+              Kelola data penduduk, mutasi, dan surat dalam satu sistem yang
+              aman dan mudah dipakai operator desa.
+            </p>
           </div>
-        )}
+          <ul className="space-y-3">
+            {highlights.map((item) => (
+              <li key={item} className="flex items-center gap-3 text-sm text-white/90">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/25 text-emerald-200">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-1">
-              <Mail className="w-4 h-4 text-slate-400" />
-              Email / Username
-            </label>
-            <input
-              type="email"
-              required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-1">
-              <Lock className="w-4 h-4 text-slate-400" />
-              Kata Sandi
-            </label>
-            <input
-              type="password"
-              required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full px-4 py-3 bg-brand-500 text-white rounded-xl font-medium hover:bg-brand-600 transition disabled:opacity-70 flex items-center justify-center gap-2"
-          >
-            <ArrowRight className="w-4 h-4" /> Masuk
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Belum memiliki akun?{" "}
-          <a href="/register" className="text-emerald-600 hover:underline font-medium">
-            Daftar
-          </a>
+        <p className="relative text-sm text-white/60">
+          &copy; Nagari SaaS. Sistem Informasi Desa &amp; Nagari.
         </p>
+      </aside>
 
-        <p className="mt-4 text-center text-xs text-slate-400">
-          NIK warga ditampilkan secara masked (terenkripsi) sesuai UU PDP.
-        </p>
-      </div>
+      {/* Formulir */}
+      <main className="flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-md">
+          {/* Logo (mobile) */}
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-white shadow-soft">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <span className="text-lg font-bold text-navy">Nagari SaaS</span>
+          </div>
+
+          <div className="rounded-card border border-navy-100 bg-white p-8 shadow-soft">
+            <div className="mb-6 flex items-start justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-bold text-navy">Masuk</h1>
+                <p className="mt-1 text-sm text-slate-500">
+                  Akses sistem desa/nagari Anda.
+                </p>
+              </div>
+              {isLocal && (
+                <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1">
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                    superadmin lokal
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700"
+              >
+                <ShieldAlert className="h-4 w-4 shrink-0" /> {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-navy-700"
+                >
+                  <Mail className="h-4 w-4 text-navy-300" />
+                  Email
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  className="input-soft"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-navy-700"
+                >
+                  <Lock className="h-4 w-4 text-navy-300" />
+                  Kata Sandi
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  className="input-soft"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary w-full gap-2 py-3"
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="h-4 w-4" />
+                )}
+                {loading ? "Memproses..." : "Masuk"}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-slate-600">
+              Belum memiliki akun?{" "}
+              <a
+                href="/register"
+                className="font-semibold text-brand-500 hover:text-brand-600 hover:underline"
+              >
+                Daftar
+              </a>
+            </p>
+          </div>
+
+          <p className="mt-4 text-center text-xs text-slate-400">
+            NIK warga ditampilkan secara masked (terenkripsi) sesuai UU PDP.
+          </p>
+        </div>
+      </main>
     </div>
   );
 }
