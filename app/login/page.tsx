@@ -126,7 +126,7 @@ export default function LoginPage() {
                 <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1">
                   <span className="h-2 w-2 rounded-full bg-amber-500" />
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                    superadmin lokal
+                    pengawas lokal
                   </span>
                 </div>
               )}

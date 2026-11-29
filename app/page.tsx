@@ -13,7 +13,7 @@ import {
 const features = [
   {
     icon: Building2,
-    title: "Isolasi Tenant",
+    title: "Isolasi Nagari",
     text: "Setiap nagari memiliki data sendiri, tidak bercampur.",
     tone: "bg-brand-50 text-brand-500",
   },
@@ -34,7 +34,7 @@ const features = [
 const security = [
   {
     icon: Shield,
-    title: "Multi-Tenant Isolation",
+    title: "Isolasi Antar Nagari",
     text: "Isolasi data tingkat database dengan RLS, memastikan setiap nagari hanya melihat data miliknya sendiri.",
     tone: "bg-brand-50 text-brand-500",
   },
@@ -73,7 +73,7 @@ export default function LandingPage() {
               Verifikasi Surat
             </Link>
             <Link href="/login" className="btn-primary">
-              Masuk
+              Masuk Pengawas
             </Link>
           </div>
         </div>
@@ -94,7 +94,7 @@ export default function LandingPage() {
                 <span className="text-brand-500">Desa &amp; Nagari</span>
               </h1>
               <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Sistem Informasi Desa multi-tenant dengan isolasi data tingkat
+                Sistem Informasi Desa multi-nagari dengan isolasi data tingkat
                 database, enkripsi NIK (AES-256-GCM), dan audit log
                 append-only sesuai UU PDP.
               </p>
@@ -102,7 +102,7 @@ export default function LandingPage() {
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link href="/login" className="btn-primary gap-2 px-6 py-3">
                   <ArrowRight className="h-4 w-4" />
-                  Masuk ke Tenant Aktif
+                  Masuk sebagai Warga
                 </Link>
                 <Link href="/verify" className="btn-ghost gap-2 px-6 py-3">
                   <FileText className="h-4 w-4" />
@@ -128,13 +128,13 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Pilih tenant */}
+            {/* Pilih nagari */}
             <div className="card-soft p-6 md:p-8">
               <div className="mb-2 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-500">
                   <Building2 className="h-5 w-5" />
                 </div>
-                <h2 className="text-lg font-bold text-navy">Pilih Tenant Aktif</h2>
+                <h2 className="text-lg font-bold text-navy">Pilih Nagari Aktif</h2>
               </div>
               <p className="mb-6 text-sm text-slate-500">
                 Akses data melalui subdomain desa/nagari Anda.
@@ -171,7 +171,7 @@ export default function LandingPage() {
                       className="flex items-center gap-2 text-sm font-medium text-brand-500 hover:text-brand-600 hover:underline"
                     >
                       <ArrowRight className="h-3.5 w-3.5" />
-                      Masuk sebagai Pengguna Desa
+                      Masuk sebagai Warga
                     </Link>
                   </li>
                   <li>
@@ -224,7 +224,7 @@ export default function LandingPage() {
           </p>
           <div className="flex items-center gap-6">
             <Link href="/login" className="text-sm text-slate-600 transition hover:text-brand-500">
-              Masuk
+              Masuk Pengawas
             </Link>
             <Link href="/verify" className="text-sm text-slate-600 transition hover:text-brand-500">
               Verifikasi Surat
