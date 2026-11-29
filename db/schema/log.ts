@@ -24,6 +24,8 @@ export const eventLogEnum = pgEnum("event_log_enum", [
   "CREATE_PENDUDUK",
   "UPDATE_PENDUDUK",
   "DELETE_PENDUDUK",
+  "SEED_MASTER",
+  "SEED_SUPERADMIN",
 ]);
 
 /**

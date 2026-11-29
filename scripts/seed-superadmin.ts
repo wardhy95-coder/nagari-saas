@@ -9,7 +9,7 @@ import {
   logAktivitas,
 } from "@/db/schema";
 import { user as authUser, account as authAccount } from "@/db/schema/auth-schema";
-import bcrypt from "bcryptjs";
+import { hashPassword as authHashPassword } from "better-auth/crypto";
 import { PERMISSION } from "@/lib/rbac";
 
 const SUPERADMIN_EMAIL = process.env.SUPERADMIN_EMAIL || "superadmin@local.test";
@@ -20,7 +20,7 @@ const PLATFORM_TENANT_NAME = process.env.PLATFORM_TENANT_NAME || "Platform Nasio
 const PLATFORM_KODE_KEMENDAGRI = process.env.PLATFORM_KODE_KEMENDAGRI || "0000000000";
 
 async function hashPassword(password: string): Promise<string> {
-  return await bcrypt.hash(password, 10);
+  return await authHashPassword(password);
 }
 
 async function main() {
@@ -137,12 +137,12 @@ async function main() {
       if (existingUser.name !== SUPERADMIN_NAME) {
         await db
           .update(authUser)
-          .set({ name: SUPERADMIN_NAME })
+          .set({ name: SUPERADMIN_NAME, role: "SUPER_ADMIN_NASIONAL", tenantId: platformTenantId })
           .where(eq(authUser.id, userId));
       }
       await db
         .update(authAccount)
-        .set({ password: hashedPassword })
+        .set({ password: hashedPassword, providerId: "credential", accountId: userId })
         .where(eq(authAccount.userId, userId));
       console.log(`   ✅ User Better Auth diperbarui: ${SUPERADMIN_EMAIL}`);
     } else {
@@ -152,14 +152,16 @@ async function main() {
           email: SUPERADMIN_EMAIL,
           emailVerified: true,
           name: SUPERADMIN_NAME,
+          role: "SUPER_ADMIN_NASIONAL",
+          tenantId: platformTenantId,
         })
         .returning();
       userId = createdUser.id;
       userCreated = true;
 
       await db.insert(authAccount).values({
-        accountId: SUPERADMIN_EMAIL,
-        providerId: "email",
+        accountId: userId,
+        providerId: "credential",
         userId: userId,
         password: hashedPassword,
       });

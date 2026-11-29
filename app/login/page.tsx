@@ -22,7 +22,6 @@ export default function LoginPage() {
       const response = await authClient.signIn.email({
         email,
         password,
-        callbackURL: "/dashboard",
       });
 
       if (response.error) {
@@ -30,7 +29,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
+      router.push((response.data?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN_NASIONAL" ? "/superadmin" : "/kependudukan");
       router.refresh();
     } catch (err) {
       setError("Terjadi kesalahan saat login.");

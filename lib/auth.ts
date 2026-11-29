@@ -8,6 +8,8 @@ import * as authSchema from "@/db/schema/auth-schema";
  * Multi-tenant SaaS Digitalisasi Desa / Nagari.
  */
 export const auth = betterAuth({
+  advanced: { database: { generateId: "uuid" } },
+  trustedOrigins: ["http://localhost:3000", "http://*.localhost:3000"],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: authSchema,
