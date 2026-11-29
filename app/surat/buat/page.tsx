@@ -98,7 +98,7 @@ export default function BuatSuratPage() {
                 {n > 1 && (
                   <div className="w-px h-3 bg-slate-200 rounded-full" />
                 )}
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${done ? "bg-emerald-100 text-emerald-700 shadow-soft" : active ? "bg-emerald-700 text-white shadow-soft-lg" : "bg-slate-100 text-slate-400"}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${done ? "bg-emerald-100 text-emerald-700 shadow-soft" : active ? "bg-brand-500 text-white shadow-soft-lg" : "bg-slate-100 text-slate-400"}`}>
                   {done ? <CheckCircle className="w-4 h-4" /> : n}
                 </div>
                 <span className={done ? "text-emerald-700 font-semibold" : active ? "text-emerald-700 font-semibold" : "text-slate-400"}>
@@ -116,7 +116,7 @@ export default function BuatSuratPage() {
         {step === 1 && (
           <div className="card-soft p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-emerald-600" /> Jenis Surat
+              <FileText className="w-4 h-4 text-brand-500" /> Jenis Surat
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
@@ -158,7 +158,7 @@ export default function BuatSuratPage() {
         {step === 2 && (
           <div className="card-soft p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <User className="w-4 h-4 text-emerald-600" /> Cari Pemohon
+              <User className="w-4 h-4 text-brand-500" /> Cari Pemohon
             </h2>
             <div className="space-y-4">
               <div className="space-y-2">
@@ -201,7 +201,7 @@ export default function BuatSuratPage() {
         {step === 3 && (
           <div className="card-soft p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Mail className="w-4 h-4 text-emerald-600" /> Data &amp; Keperluan
+              <Mail className="w-4 h-4 text-brand-500" /> Data &amp; Keperluan
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
@@ -257,7 +257,7 @@ export default function BuatSuratPage() {
         {step === 4 && (
           <div className="card-soft p-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-emerald-600" /> Draf / Ajukan
+              <CheckCircle className="w-4 h-4 text-brand-500" /> Draf / Ajukan
             </h2>
             <div className="bg-slate-50 rounded-xl p-5 border border-slate-100">
               <h3 className="text-sm font-semibold text-slate-900 mb-2">Ringkasan</h3>
@@ -289,7 +289,7 @@ export default function BuatSuratPage() {
               <Button type="button" variant="outline" onClick={() => setStep(3)}>
                 <ChevronRight className="w-4 h-4 mr-2 rotate-180" /> Kembali
               </Button>
-              <Button type="submit" disabled={loading} className="bg-emerald-700 hover:bg-emerald-800">
+              <Button type="submit" disabled={loading} className="bg-brand-500 hover:bg-brand-600">
                 {loading ? "Membuat..." : "Ajukan & Buat Surat"}
               </Button>
             </div>

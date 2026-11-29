@@ -64,7 +64,7 @@ export default async function SuratListPage() {
         </div>
         <a
           href="/surat/buat"
-          className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-emerald-700 rounded-xl shadow-soft hover:bg-emerald-800 hover:shadow-soft-lg transition-all duration-200"
+          className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-brand-500 rounded-xl shadow-soft hover:bg-brand-600 hover:shadow-soft-lg transition-all duration-200"
         >
           <FileText className="w-4 h-4" /> Buat Surat Baru
         </a>
@@ -100,7 +100,7 @@ export default async function SuratListPage() {
             </select>
           </div>
           <div className="flex items-end pt-2">
-            <button className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-emerald-700 bg-emerald-50 rounded-xl border border-emerald-100 hover:bg-emerald-100 transition-all duration-200">
+            <button className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-brand-600 bg-brand-50 rounded-xl border border-brand-100 hover:bg-brand-100 transition-all duration-200">
               <ArrowRight className="w-3 h-3" /> Cari
             </button>
           </div>
@@ -150,7 +150,7 @@ export default async function SuratListPage() {
                     <TableCell className="px-6 py-4 text-sm flex gap-2 justify-end">
                       <a
                         href={`/surat/${surat.id}`}
-                        className="flex items-center gap-1.5 text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
+                        className="flex items-center gap-1.5 text-brand-500 hover:text-brand-600 font-medium transition-colors"
                       >
                         <ArrowRight className="w-3 h-3" /> Detail
                       </a>

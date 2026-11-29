@@ -35,7 +35,7 @@ export default function LandingPage() {
                 <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">Sistem Informasi Desa multi-tenant dengan isolasi data tingkat database, enkripsi NIK (AES-256-GCM), dan audit log append-only sesuai UU PDP.</p>
 
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <Link href="/login" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-700 text-white rounded-xl font-medium hover:bg-emerald-800 transition shadow-md hover:shadow-lg"><ArrowRight className="w-4 h-4" />Masuk ke Tenant Aktif</Link>
+                  <Link href="/login" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand-500 text-white rounded-xl font-medium hover:bg-brand-600 transition shadow-md hover:shadow-lg"><ArrowRight className="w-4 h-4" />Masuk ke Tenant Aktif</Link>
                   <Link href="/verify" className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-slate-200 rounded-xl font-medium text-slate-700 hover:bg-slate-50 transition"><FileText className="w-4 h-4" />Verifikasi Surat (QR)</Link>
                 </div>
 

@@ -67,7 +67,7 @@ export default function LoginPage() {
             <input
               type="email"
               required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -81,7 +81,7 @@ export default function LoginPage() {
             <input
               type="password"
               required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -89,7 +89,7 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="w-full px-4 py-3 bg-emerald-700 text-white rounded-xl font-medium hover:bg-emerald-800 transition disabled:opacity-70 flex items-center justify-center gap-2"
+            className="w-full px-4 py-3 bg-brand-500 text-white rounded-xl font-medium hover:bg-brand-600 transition disabled:opacity-70 flex items-center justify-center gap-2"
           >
             <ArrowRight className="w-4 h-4" /> Masuk
           </button>

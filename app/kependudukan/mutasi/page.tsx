@@ -112,7 +112,7 @@ export default async function MutasiPage() {
                         href={m.buktiFileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-emerald-600 hover:underline flex items-center gap-1"
+                        className="text-sm text-brand-500 hover:underline flex items-center gap-1"
                       >
                         <ExternalLink className="w-3 h-3" /> Lihat
                       </a>

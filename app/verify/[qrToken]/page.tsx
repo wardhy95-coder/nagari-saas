@@ -108,7 +108,7 @@ export default async function VerifyPage({ params }: VerifyPageProps) {
             </button>
             <a
               href={`/verify/${qrToken}`}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm text-emerald-600 hover:bg-emerald-50 transition"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm text-brand-500 hover:bg-brand-50 transition"
             >
               <Link2 className="w-3 h-3" /> Bagikan Tautan
             </a>
