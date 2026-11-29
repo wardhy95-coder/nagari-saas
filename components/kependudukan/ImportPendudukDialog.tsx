@@ -136,7 +136,7 @@ export function ImportPendudukDialog({
         </DialogHeader>
 
         {step === "upload" && (
-          <div className="p-8 text-center border-2 border-dashed border-slate-300 rounded-xl hover:border-emerald-500 transition">
+          <div className="p-8 text-center border-2 border-dashed border-slate-300 rounded-xl hover:border-brand-500 transition">
             <Upload className="h-12 w-12 text-slate-400 mx-auto mb-4" />
             <p className="text-sm text-slate-600 mb-4">Klik atau seret file Excel/CSV di sini</p>
             <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileChange} className="hidden" />
