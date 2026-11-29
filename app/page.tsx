@@ -65,13 +65,6 @@ export default function LandingPage() {
             <span className="text-lg font-bold text-navy">Nagari SaaS</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/verify"
-              className="btn-ghost hidden gap-2 sm:inline-flex"
-            >
-              <FileText className="h-4 w-4" />
-              Verifikasi Surat
-            </Link>
             <Link href="/login" className="btn-primary">
               Masuk Pengawas
             </Link>
@@ -161,30 +154,6 @@ export default function LandingPage() {
                   <span className="text-xs text-slate-400">Tidak tersedia</span>
                 </div>
               </div>
-
-              <div className="mt-8 border-t border-navy-100 pt-6">
-                <h3 className="mb-3 text-sm font-semibold text-slate-700">Tautan Penting</h3>
-                <ul className="space-y-2">
-                  <li>
-                    <Link
-                      href="/login"
-                      className="flex items-center gap-2 text-sm font-medium text-brand-500 hover:text-brand-600 hover:underline"
-                    >
-                      <ArrowRight className="h-3.5 w-3.5" />
-                      Masuk sebagai Warga
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/verify"
-                      className="flex items-center gap-2 text-sm font-medium text-brand-500 hover:text-brand-600 hover:underline"
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      Verifikasi Keaslian Surat (QR)
-                    </Link>
-                  </li>
-                </ul>
-              </div>
             </div>
           </div>
         </section>
@@ -222,14 +191,6 @@ export default function LandingPage() {
           <p className="text-sm text-slate-500">
             &copy; {new Date().getFullYear()} Nagari SaaS. Sistem Informasi Desa &amp; Nagari.
           </p>
-          <div className="flex items-center gap-6">
-            <Link href="/login" className="text-sm text-slate-600 transition hover:text-brand-500">
-              Masuk Pengawas
-            </Link>
-            <Link href="/verify" className="text-sm text-slate-600 transition hover:text-brand-500">
-              Verifikasi Surat
-            </Link>
-          </div>
         </div>
       </footer>
     </div>
