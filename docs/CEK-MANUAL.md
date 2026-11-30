@@ -61,6 +61,14 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 - [ ] Ubah nama: tersimpan, sidebar dan tabel pengguna ikut berubah.
 - [ ] Ganti kata sandi: login ulang dengan sandi baru; perangkat lain keluar.
 
+## 7. Restyle halaman data dan verifikasi
+
+- [ ] `/kependudukan/penduduk` dan `/kependudukan/mutasi`: tampilan baru, data dan tombol tambah masih berfungsi.
+- [ ] `/surat`: filter jenis/status dan tombol Sebelumnya/Berikutnya benar-benar memfilter; tautan PDF muncul untuk surat Selesai.
+- [ ] `/surat/buat`: pilih jenis, cari pemohon, isi keperluan, Buat Surat, lalu otomatis pindah ke halaman detail surat.
+- [ ] `/verify`: tempel token atau tautan, lalu masuk ke hasil. Token tidak valid menampilkan pesan, bukan error.
+- [ ] `/verify/<token>` (publik, tanpa login): hanya nomor, tanggal, status, dan hash. Tidak ada nama atau NIK pemohon.
+
 ## Catatan yang masih terbuka
 
 - Cara membuat tabel auth pada database kosong belum diselidiki (jangan pakai `db:push`).
