@@ -2,12 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, MapPin, Loader2 } from "lucide-react";
+import { Plus, Trash2, MapPin, Loader2, Pencil } from "lucide-react";
 import {
   tambahSubWilayah,
   tambahRw,
   tambahRt,
   hapusWilayah,
+  ubahWilayah,
   type ActionResult,
 } from "@/app/kependudukan/wilayah/actions";
 
@@ -38,6 +39,12 @@ export function WilayahManager({ tree, bolehHapus }: { tree: WilayahTree; bolehH
   function hapus(jenis: "sub" | "rw" | "rt", id: string, label: string) {
     if (!window.confirm(`Hapus ${label}?`)) return;
     jalankan(() => hapusWilayah(jenis, id));
+  }
+
+  function ubah(jenis: "sub" | "rw" | "rt", id: string, label: string, sekarang: string) {
+    const baru = window.prompt(`${label} baru:`, sekarang);
+    if (baru === null || baru.trim() === sekarang) return;
+    jalankan(() => ubahWilayah(jenis, id, baru));
   }
 
   function formSub(e: React.FormEvent<HTMLFormElement>) {
@@ -98,6 +105,16 @@ export function WilayahManager({ tree, bolehHapus }: { tree: WilayahTree; bolehH
                   <p className="text-xs text-slate-500">{s.jenis}</p>
                 </div>
               </div>
+              <div className="flex shrink-0 items-center">
+              <button
+                type="button"
+                onClick={() => ubah("sub", s.id, "Nama wilayah", s.nama)}
+                disabled={pending}
+                className="rounded-lg p-2 text-slate-400 hover:bg-canvas hover:text-brand-500"
+                aria-label={`Ubah ${s.nama}`}
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
               {bolehHapus && (
                 <button
                   type="button"
@@ -109,6 +126,7 @@ export function WilayahManager({ tree, bolehHapus }: { tree: WilayahTree; bolehH
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -116,6 +134,16 @@ export function WilayahManager({ tree, bolehHapus }: { tree: WilayahTree; bolehH
                 <div key={w.id} className="rounded-xl border border-navy-100 bg-canvas p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-sm font-semibold text-navy">RW {w.nomorRw}</span>
+                    <span className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => ubah("rw", w.id, "Nomor RW", w.nomorRw)}
+                      disabled={pending}
+                      className="text-slate-400 hover:text-brand-500"
+                      aria-label={`Ubah RW ${w.nomorRw}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
                     {bolehHapus && (
                       <button
                         type="button"
@@ -127,6 +155,7 @@ export function WilayahManager({ tree, bolehHapus }: { tree: WilayahTree; bolehH
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     )}
+                    </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {w.rt.map((t) => (
@@ -135,6 +164,15 @@ export function WilayahManager({ tree, bolehHapus }: { tree: WilayahTree; bolehH
                         className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-navy-700 shadow-soft"
                       >
                         RT {t.nomorRt}
+                        <button
+                          type="button"
+                          onClick={() => ubah("rt", t.id, "Nomor RT", t.nomorRt)}
+                          disabled={pending}
+                          className="text-slate-400 hover:text-brand-500"
+                          aria-label={`Ubah RT ${t.nomorRt}`}
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
                         {bolehHapus && (
                           <button
                             type="button"

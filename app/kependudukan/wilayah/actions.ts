@@ -168,3 +168,71 @@ export async function hapusWilayah(jenis: "sub" | "rw" | "rt", id: string): Prom
     return err(e);
   }
 }
+
+/** Ubah nama jorong/dusun, atau nomor RW/RT. Duplikat ditolak seperti saat tambah. */
+export async function ubahWilayah(
+  jenis: "sub" | "rw" | "rt",
+  id: string,
+  nilai: string
+): Promise<ActionResult> {
+  try {
+    const a = await requireAuth(PERMISSION.PENDUDUK_UPDATE);
+    const wid = z.string().uuid().parse(id);
+    if (!["sub", "rw", "rt"].includes(jenis)) return { ok: false, message: "Jenis tidak valid." };
+
+    await withTenant(a.tenantId, async (tx) => {
+      if (jenis === "sub") {
+        const nama = z.string().trim().min(2, "Nama minimal 2 karakter").max(100).parse(nilai);
+        const [ada] = await tx
+          .select({ id: subWilayah.id })
+          .from(subWilayah)
+          .where(and(eq(subWilayah.tenantId, a.tenantId), eq(subWilayah.nama, nama)))
+          .limit(1);
+        if (ada && ada.id !== wid) throw new Error("Nama wilayah sudah ada.");
+        const hasil = await tx
+          .update(subWilayah)
+          .set({ nama, updatedAt: new Date() })
+          .where(and(eq(subWilayah.id, wid), eq(subWilayah.tenantId, a.tenantId)))
+          .returning({ id: subWilayah.id });
+        if (hasil.length === 0) throw new Error("Wilayah tidak ditemukan.");
+      } else if (jenis === "rw") {
+        const no = nomor.parse(nilai);
+        const [ada] = await tx
+          .select({ id: rw.id })
+          .from(rw)
+          .where(and(eq(rw.tenantId, a.tenantId), eq(rw.nomorRw, no)))
+          .limit(1);
+        if (ada && ada.id !== wid) throw new Error(`RW ${no} sudah ada di nagari ini.`);
+        const hasil = await tx
+          .update(rw)
+          .set({ nomorRw: no, updatedAt: new Date() })
+          .where(and(eq(rw.id, wid), eq(rw.tenantId, a.tenantId)))
+          .returning({ id: rw.id });
+        if (hasil.length === 0) throw new Error("RW tidak ditemukan.");
+      } else {
+        const no = nomor.parse(nilai);
+        const [cur] = await tx
+          .select({ rwId: rt.rwId })
+          .from(rt)
+          .where(and(eq(rt.id, wid), eq(rt.tenantId, a.tenantId)))
+          .limit(1);
+        if (!cur) throw new Error("RT tidak ditemukan.");
+        const [ada] = await tx
+          .select({ id: rt.id })
+          .from(rt)
+          .where(and(eq(rt.tenantId, a.tenantId), eq(rt.rwId, cur.rwId), eq(rt.nomorRt, no)))
+          .limit(1);
+        if (ada && ada.id !== wid) throw new Error(`RT ${no} sudah ada di RW ini.`);
+        await tx
+          .update(rt)
+          .set({ nomorRt: no, updatedAt: new Date() })
+          .where(and(eq(rt.id, wid), eq(rt.tenantId, a.tenantId)));
+      }
+      await catat(tx, a, jenis === "sub" ? "sub_wilayah" : jenis, wid, { aksi: "UBAH", nilai });
+    });
+    revalidatePath("/kependudukan/wilayah");
+    return { ok: true, message: "Diperbarui." };
+  } catch (e) {
+    return err(e);
+  }
+}
