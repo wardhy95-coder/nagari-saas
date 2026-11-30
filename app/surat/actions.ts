@@ -479,7 +479,7 @@ export async function approveSurat(values: SuratApproveValues) {
       pemohon: {
         nama: pendudukData.namaLengkap,
         nikEncrypted: pendudukData.nikEncrypted,
-        nikMasked: maskNik(nikUtuh),
+        nikMasked: maskNik(nikUtuh) ?? "-",
         tempatLahir: pendudukData.tempatLahir,
         tanggalLahir: pendudukData.tanggalLahir,
         jenisKelamin: pendudukData.jenisKelamin,
