@@ -46,4 +46,3 @@ export {
 export { Toaster } from "./toaster";
 export { useToast } from "./use-toast";
 export { Badge, badgeVariants } from "./badge";
-export { CanI } from "./CanI";
