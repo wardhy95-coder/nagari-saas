@@ -413,8 +413,8 @@ export async function approveSurat(values: SuratApproveValues) {
       throw new Error("Surat tidak ditemukan.");
     }
 
-    if (suratData.status !== "DRAFT" && suratData.status !== "MENUNGGU_TTD") {
-      throw new Error("Surat tidak dapat disetujui (status bukan DRAFT/MENUNGGU_TTD).");
+    if (suratData.status !== "MENUNGGU_TTD") {
+      throw new Error("Surat hanya dapat disetujui setelah diperiksa (status MENUNGGU_TTD).");
     }
 
     const [pendudukData] = await tx

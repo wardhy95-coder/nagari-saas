@@ -26,6 +26,14 @@ export const eventLogEnum = pgEnum("event_log_enum", [
   "DELETE_PENDUDUK",
   "SEED_MASTER",
   "SEED_SUPERADMIN",
+  "CREATE_DRAFT",
+  "UPDATE_SURAT",
+  "DELETE_SURAT",
+  "APPROVE_SURAT",
+  "PRINT_PDF",
+  "SUBMIT_SURAT",
+  "CHECK_SURAT",
+  "REJECT_SURAT",
 ]);
 
 /**

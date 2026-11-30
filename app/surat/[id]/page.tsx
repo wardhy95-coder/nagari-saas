@@ -1,24 +1,41 @@
-import React from "react";
+import Link from "next/link";
 import { headers } from "next/headers";
-import { getSuratById, approveSurat, printSurat } from "../actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { CheckCircle, Clock, AlertCircle, RefreshCw, FileText } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  FileEdit,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
+import { getSuratById } from "../actions";
+import { getCurrentSession } from "@/lib/auth-session";
+import { hasPermission, PERMISSION, type Peran } from "@/lib/rbac";
+import { SuratAksi } from "@/components/surat/SuratAksi";
 
-function statusBadge(status: string) {
-  const variants: Record<string, { variant: string; label: string; Icon: any }> = {
-    DRAFT: { variant: "outline", label: "Draft", Icon: RefreshCw },
-    MENUNGGU_PERIKSA: { variant: "blue", label: "Menunggu Periksa", Icon: Clock },
-    MENUNGGU_TTD: { variant: "yellow", label: "Menunggu TTD", Icon: Clock },
-    SELESAI: { variant: "emerald", label: "Selesai", Icon: CheckCircle },
-    DITOLAK: { variant: "error", label: "Ditolak", Icon: AlertCircle },
-  };
-  const conf = variants[status] || { variant: "outline", label: status, Icon: FileText };
+export const dynamic = "force-dynamic";
+
+const STATUS: Record<string, { label: string; cls: string; icon: LucideIcon }> = {
+  DRAFT: { label: "Draft", cls: "bg-navy-100 text-navy-700", icon: FileEdit },
+  MENUNGGU_PERIKSA: { label: "Menunggu Periksa", cls: "bg-brand-50 text-brand-600", icon: Clock },
+  MENUNGGU_TTD: { label: "Menunggu TTD", cls: "bg-amber-50 text-amber-700", icon: Clock },
+  SELESAI: { label: "Selesai", cls: "bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
+  DITOLAK: { label: "Ditolak", cls: "bg-red-50 text-red-700", icon: XCircle },
+};
+
+const LANGKAH = [
+  { kode: "DRAFT", label: "Draft" },
+  { kode: "MENUNGGU_PERIKSA", label: "Diperiksa" },
+  { kode: "MENUNGGU_TTD", label: "Tanda tangan" },
+  { kode: "SELESAI", label: "Selesai" },
+];
+
+function Baris({ k, v, mono }: { k: string; v: React.ReactNode; mono?: boolean }) {
   return (
-    <Badge variant={conf.variant as any} className="flex items-center gap-1.5">
-      {conf.Icon ? React.createElement(conf.Icon as any, { className: "w-3 h-3" }) : null}
-      {conf.label}
-    </Badge>
+    <div className="flex gap-4 py-2.5 text-sm">
+      <dt className="w-32 shrink-0 text-slate-500">{k}</dt>
+      <dd className={`min-w-0 flex-1 break-words text-navy ${mono ? "font-mono text-xs" : ""}`}>{v}</dd>
+    </div>
   );
 }
 
@@ -28,136 +45,100 @@ export default async function SuratDetailPage({ params }: { params: { id: string
 
   if (!tenantId) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-slate-600">
-        <div className="max-w-md">
-          <h2 className="text-lg font-bold text-slate-900 mb-2">
-            Tenant tidak terdeteksi
-          </h2>
-        </div>
+      <div className="card-soft p-8 text-slate-600">
+        <h2 className="text-lg font-bold text-navy">Nagari tidak terdeteksi</h2>
       </div>
     );
   }
 
   const surat = await getSuratById(tenantId, params.id);
-
   if (!surat) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-slate-600">
-        <div className="max-w-md">
-          <h2 className="text-lg font-bold text-slate-900 mb-2">Surat tidak ditemukan</h2>
-        </div>
+      <div className="card-soft p-8 text-slate-600">
+        <h2 className="text-lg font-bold text-navy">Surat tidak ditemukan</h2>
+        <Link href="/surat" className="mt-3 inline-block text-sm font-semibold text-brand-500">Kembali ke daftar</Link>
       </div>
     );
   }
 
+  const session = await getCurrentSession();
+  const role = (session?.user as { role?: string } | undefined)?.role as Peran | undefined;
+  const bolehBuat = hasPermission(role, PERMISSION.SURAT_CREATE);
+  const bolehTerbit = hasPermission(role, PERMISSION.SURAT_PUBLISH);
+
+  const st = STATUS[surat.status] ?? STATUS.DRAFT;
+  const idx = LANGKAH.findIndex((l) => l.kode === surat.status);
+  const alasan = (surat.dataTambahan as Record<string, unknown> | null)?.alasanPenolakan as string | undefined;
+
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tabular-nums">Detail Surat</h1>
-          <p className="text-slate-600 mt-1">
-            Nomor: <span className="font-mono tabular-nums">{surat.nomorSurat}</span>
-          </p>
+          <Link href="/surat" className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-500 print:hidden">
+            <ArrowLeft className="h-4 w-4" /> Daftar surat
+          </Link>
+          <h1 className="text-2xl font-bold text-navy">{surat.jenisSurat?.nama ?? "Surat"}</h1>
+          <p className="mt-1 font-mono text-sm tabular-nums text-slate-500">{surat.nomorSurat}</p>
         </div>
-        <div className="flex gap-2">
-          {surat.status === "DRAFT" && (
-            <Button onClick={() => {}}>Kirim untuk Disetujui</Button>
-          )}
-          {surat.status === "SELESAI" && (
-            <Button variant="outline" onClick={() => window.print()}>
-              Cetak PDF
-            </Button>
-          )}
-          <a href="/surat" className="px-4 py-2 border rounded-lg text-slate-600 hover:bg-slate-100">
-            Kembali
-          </a>
-        </div>
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${st.cls}`}>
+          <st.icon className="h-3.5 w-3.5" />
+          {st.label}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">Informasi Surat</h2>
-          <table className="w-full text-sm">
-            <tbody>
-              <tr>
-                <td className="py-2 text-slate-500 w-1/3">Jenis Surat</td>
-                <td className="py-2">{surat.jenisSurat?.nama || "-"}</td>
-              </tr>
-              <tr>
-                <td className="py-2 text-slate-500">Nomor Surat</td>
-                <td className="py-2 font-mono">{surat.nomorSurat}</td>
-              </tr>
-              <tr>
-                <td className="py-2 text-slate-500">Tanggal</td>
-                <td className="py-2">{surat.tanggalSurat}</td>
-              </tr>
-              <tr>
-                <td className="py-2 text-slate-500">Keperluan</td>
-                <td className="py-2">{surat.keperluan || "-"}</td>
-              </tr>
-              <tr>
-                <td className="py-2 text-slate-500">Status</td>
-                <td className="py-2">{statusBadge(surat.status)}</td>
-              </tr>
-              <tr>
-                <td className="py-2 text-slate-500">Metode TTD</td>
-                <td className="py-2">{surat.metodeTtd}</td>
-              </tr>
-              <tr>
-                <td className="py-2 text-slate-500">QR Token</td>
-                <td className="py-2 font-mono text-xs break-all">{surat.qrToken}</td>
-              </tr>
-              {surat.documentHash && (
-                <tr>
-                  <td className="py-2 text-slate-500">Document Hash</td>
-                  <td className="py-2 font-mono text-xs break-all">{surat.documentHash}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      {surat.status !== "DITOLAK" && (
+        <ol className="card-soft flex items-center gap-2 p-4 print:hidden">
+          {LANGKAH.map((l, i) => (
+            <li key={l.kode} className="flex flex-1 items-center gap-2">
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                  i <= idx ? "bg-brand-500 text-white" : "bg-canvas text-slate-400"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span className={`text-xs font-semibold ${i <= idx ? "text-navy" : "text-slate-400"}`}>{l.label}</span>
+              {i < LANGKAH.length - 1 && <span className={`h-0.5 flex-1 ${i < idx ? "bg-brand-500" : "bg-navy-100"}`} />}
+            </li>
+          ))}
+        </ol>
+      )}
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">Data Pemohon</h2>
-          <table className="w-full text-sm">
-            <tbody>
-              <tr>
-                <td className="py-2 text-slate-500 w-1/3">Nama</td>
-                <td className="py-2">{surat.penduduk?.namaLengkap || "-"}</td>
-              </tr>
-              <tr>
-                <td className="py-2 text-slate-500">NIK (Masked)</td>
-                <td className="py-2">{surat.penduduk?.nikMasked || "-"}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          {(surat.dataSnapshot as Record<string, unknown>) && (
-            <div className="mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
-              <h3 className="text-sm font-medium text-slate-700 mb-2">Data Snapshot (Simpan saat disetujui)</h3>
-              <pre className="text-xs overflow-x-auto">{JSON.stringify(surat.dataSnapshot as Record<string, unknown>, null, 2)}</pre>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {surat.status === "DRAFT" && (
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">Persetujuan</h2>
-          <p className="text-sm text-slate-600 mb-4">
-            Surat ini masih dalam status draft. Ajukan persetujuan untuk menghasilkan PDF dan QR Code.
-          </p>
-          <div className="flex gap-3">
-            <Button
-              onClick={() => {
-                // TODO: Implement approve flow
-              }}
-            >
-              Ajukan Persetujuan
-            </Button>
-          </div>
+      {surat.status === "DITOLAK" && alasan && (
+        <div className="rounded-card border border-red-100 bg-red-50 p-5 text-sm text-red-700">
+          <p className="font-semibold">Alasan penolakan</p>
+          <p className="mt-1">{alasan}</p>
         </div>
       )}
+
+      <SuratAksi
+        id={surat.id}
+        status={surat.status}
+        metodeTtd={surat.metodeTtd}
+        bolehBuat={bolehBuat}
+        bolehTerbit={bolehTerbit}
+      />
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="card-soft p-6">
+          <h2 className="mb-2 text-lg font-bold text-navy">Informasi Surat</h2>
+          <dl className="divide-y divide-navy-100">
+            <Baris k="Tanggal" v={surat.tanggalSurat} />
+            <Baris k="Keperluan" v={surat.keperluan || "-"} />
+            <Baris k="Metode TTD" v={surat.metodeTtd} />
+            <Baris k="QR Token" v={surat.qrToken} mono />
+            {surat.documentHash && <Baris k="Document Hash" v={surat.documentHash} mono />}
+          </dl>
+        </section>
+
+        <section className="card-soft p-6">
+          <h2 className="mb-2 text-lg font-bold text-navy">Data Pemohon</h2>
+          <dl className="divide-y divide-navy-100">
+            <Baris k="Nama" v={surat.penduduk?.namaLengkap || "-"} />
+            <Baris k="NIK" v={surat.penduduk?.nikMasked || "-"} mono />
+          </dl>
+        </section>
+      </div>
     </div>
   );
 }
