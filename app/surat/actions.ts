@@ -446,6 +446,9 @@ export async function approveSurat(values: SuratApproveValues) {
 
     const { decryptPII } = await import("@/lib/crypto");
     const nikUtuh = decryptPII(pendudukData.nikEncrypted);
+    if (!nikUtuh) {
+      throw new Error("NIK pemohon tidak dapat didekripsi.");
+    }
 
     const [tenantData] = await tx
       .select()
