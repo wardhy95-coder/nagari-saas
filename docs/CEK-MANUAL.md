@@ -15,7 +15,7 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 
 ## 1. Landing dan login
 
-- [ ] `/`: hanya satu tombol "Masuk Pengawas" (kanan atas) dan satu "Masuk sebagai Warga" + satu "Verifikasi Surat (QR)".
+- [ ] `/`: hanya satu tombol "Masuk Pengawas" (kanan atas) dan satu "Masuk Staf / Wali Nagari" + satu "Verifikasi Surat (QR)".
 - [ ] Kata "tenant" tidak muncul lagi; link "Daftar" di `/login` sudah hilang.
 - [ ] Login superadmin (`superadmin@local.test`) masuk ke `/superadmin`.
 
@@ -78,9 +78,15 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 
 ## 8. Jalur login & tautan nagari
 - [ ] Beranda: "Masuk Pengawas" -> /login?sebagai=pengawas (judul "Masuk Pengawas")
-- [ ] Beranda: "Masuk sebagai Warga" -> /login?sebagai=warga (judul "Masuk Warga")
-- [ ] Akun pengawas di jalur warga -> ditolak + pesan; akun warga di jalur pengawas -> ditolak + pesan
-- [ ] Login pengawas berhasil -> /superadmin; warga -> /kependudukan
+- [ ] Beranda: "Masuk Staf / Wali Nagari" -> /login?sebagai=staf (judul "Masuk Staf Nagari")
+- [ ] Akun pengawas di jalur staf -> ditolak + pesan; akun staf di jalur pengawas -> ditolak + pesan
+- [ ] Login pengawas berhasil -> /superadmin; staf -> /kependudukan
 - [ ] Daftar "Pilih Nagari Aktif" dari DB (tanpa nagari platform/nonaktif)
-- [ ] Di Codespaces: klik nagari -> /login?sebagai=warga&nagari=<slug>, lalu /kependudukan jalan (cookie dev_tenant)
+- [ ] Di Codespaces: klik nagari -> /login?sebagai=staf&nagari=<slug>, lalu /kependudukan jalan (cookie dev_tenant)
 - [ ] Login dari URL https://*.app.github.dev tidak kena error origin
+
+## 9. Filter Kelola Pengguna
+- [ ] Filter berantai Provinsi -> Kab/Kota -> Kecamatan -> Nagari (pilihan anak menyempit)
+- [ ] Filter Peran dan cari nama/email bekerja; Reset mengosongkan
+- [ ] Jumlah total tampil; pagination 20/halaman (Sebelumnya/Berikutnya)
+- [ ] Nagari tanpa kecamatan tetap tampil saat tanpa filter wilayah

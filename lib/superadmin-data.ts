@@ -1,6 +1,7 @@
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db/index";
 import { tenantDesa, penduduk, suratKeluar, pengguna, peran, logAktivitas } from "@/db/schema";
+import { provinsi, kabupatenKota, kecamatan } from "@/db/schema/wilayah";
 import { withTenant } from "@/db/tenant";
 
 const PLATFORM_SLUG_NAGARI = process.env.PLATFORM_TENANT_SLUG || "platform";
@@ -90,16 +91,76 @@ export type PenggunaRow = {
 
 const PLATFORM_SLUG = process.env.PLATFORM_TENANT_SLUG || "platform";
 
-/** Daftar pengguna semua nagari + pilihan nagari untuk formulir. */
-export async function getPenggunaData() {
+export type FilterPengguna = {
+  provinsi?: string;
+  kabupaten?: string;
+  kecamatan?: string;
+  nagari?: string;
+  peran?: string;
+  q?: string;
+  page?: number;
+};
+
+export type OpsiWilayah = { id: string; nama: string; parent?: string };
+export const PAGE_SIZE_PENGGUNA = 20;
+
+/** Daftar pengguna (terfilter wilayah/nagari/peran/cari, berhalaman) + opsi filter. */
+export async function getPenggunaData(f: FilterPengguna = {}) {
   const tenants = await db
-    .select({ id: tenantDesa.id, nama: tenantDesa.nama, slug: tenantDesa.slugSubdomain })
+    .select({
+      id: tenantDesa.id,
+      nama: tenantDesa.nama,
+      slug: tenantDesa.slugSubdomain,
+      kecId: kecamatan.id,
+      kecNama: kecamatan.nama,
+      kabId: kabupatenKota.id,
+      kabNama: kabupatenKota.nama,
+      provId: provinsi.id,
+      provNama: provinsi.nama,
+    })
     .from(tenantDesa)
+    .leftJoin(kecamatan, eq(tenantDesa.kecamatanId, kecamatan.id))
+    .leftJoin(kabupatenKota, eq(kecamatan.kabupatenKotaId, kabupatenKota.id))
+    .leftJoin(provinsi, eq(kabupatenKota.provinsiId, provinsi.id))
     .orderBy(tenantDesa.nama);
 
+  const nagariList = tenants.filter((t) => t.slug !== PLATFORM_SLUG);
+
+  const uniq = (arr: OpsiWilayah[]) =>
+    Array.from(new Map(arr.map((o) => [o.id, o])).values()).sort((a, b) =>
+      a.nama.localeCompare(b.nama)
+    );
+  const opsi = {
+    provinsi: uniq(nagariList.filter((t) => t.provId).map((t) => ({ id: t.provId!, nama: t.provNama! }))),
+    kabupaten: uniq(
+      nagariList.filter((t) => t.kabId).map((t) => ({ id: t.kabId!, nama: t.kabNama!, parent: t.provId! }))
+    ),
+    kecamatan: uniq(
+      nagariList.filter((t) => t.kecId).map((t) => ({ id: t.kecId!, nama: t.kecNama!, parent: t.kabId! }))
+    ),
+    nagari: nagariList.map((t) => ({
+      id: t.id,
+      nama: t.nama,
+      prov: t.provId ?? "",
+      kab: t.kabId ?? "",
+      kec: t.kecId ?? "",
+    })),
+  };
+
+  const target = tenants.filter((t) => {
+    if (f.nagari) return t.id === f.nagari;
+    if (f.kecamatan) return t.kecId === f.kecamatan;
+    if (f.kabupaten) return t.kabId === f.kabupaten;
+    if (f.provinsi) return t.provId === f.provinsi;
+    return true;
+  });
+
+  const q = f.q?.trim().toLowerCase() ?? "";
   const lists = await Promise.all(
-    tenants.map((t) =>
+    target.map((t) =>
       withTenant(t.id, async (tx) => {
+        const conds = [eq(pengguna.tenantId, t.id), isNull(pengguna.deletedAt)];
+        if (f.peran) conds.push(eq(peran.kode, f.peran));
         const rows = await tx
           .select({
             id: pengguna.id,
@@ -110,19 +171,27 @@ export async function getPenggunaData() {
           })
           .from(pengguna)
           .innerJoin(peran, eq(pengguna.peranId, peran.id))
-          .where(and(eq(pengguna.tenantId, t.id), isNull(pengguna.deletedAt)));
-        return rows.map(
-          (r): PenggunaRow => ({ ...r, tenantId: t.id, nagari: t.nama })
-        );
+          .where(and(...conds));
+        return rows
+          .filter((r) => !q || r.nama.toLowerCase().includes(q) || r.email.toLowerCase().includes(q))
+          .map((r): PenggunaRow => ({ ...r, tenantId: t.id, nagari: t.nama }));
       })
     )
   );
 
+  const semua = lists.flat();
+  const total = semua.length;
+  const halamanMax = Math.max(1, Math.ceil(total / PAGE_SIZE_PENGGUNA));
+  const page = Math.min(Math.max(1, f.page ?? 1), halamanMax);
+  const rows = semua.slice((page - 1) * PAGE_SIZE_PENGGUNA, page * PAGE_SIZE_PENGGUNA);
+
   return {
-    rows: lists.flat(),
-    nagari: tenants
-      .filter((t) => t.slug !== PLATFORM_SLUG)
-      .map((t) => ({ id: t.id, nama: t.nama })),
+    rows,
+    total,
+    page,
+    halamanMax,
+    opsi,
+    nagari: nagariList.map((t) => ({ id: t.id, nama: t.nama })),
   };
 }
 

@@ -71,16 +71,16 @@ function tautanNagari(slug: string, host: string) {
   const hostname = host.split(":")[0];
   // Codespaces: server melihat host "localhost", padahal browser memakai URL *.app.github.dev.
   if (process.env.CODESPACES === "true") {
-    return `/login?sebagai=warga&nagari=${encodeURIComponent(slug)}`;
+    return `/login?sebagai=staf&nagari=${encodeURIComponent(slug)}`;
   }
   const port = host.includes(":") ? `:${host.split(":")[1]}` : "";
   if (hostname === "localhost" || hostname.endsWith(".localhost")) {
-    return `http://${slug}.localhost${port}/login?sebagai=warga`;
+    return `http://${slug}.localhost${port}/login?sebagai=staf`;
   }
   if (hostname.endsWith(`.${TENANT_DOMAIN_SUFFIX}`)) {
-    return `https://${slug}.${TENANT_DOMAIN_SUFFIX}/login?sebagai=warga`;
+    return `https://${slug}.${TENANT_DOMAIN_SUFFIX}/login?sebagai=staf`;
   }
-  return `/login?sebagai=warga&nagari=${encodeURIComponent(slug)}`;
+  return `/login?sebagai=staf&nagari=${encodeURIComponent(slug)}`;
 }
 
 async function getNagariAktif() {
@@ -141,11 +141,11 @@ export default async function LandingPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href={nagariAktif[0] ? tautanNagari(nagariAktif[0].slug, host) : "/login?sebagai=warga"}
+                  href={nagariAktif[0] ? tautanNagari(nagariAktif[0].slug, host) : "/login?sebagai=staf"}
                   className="btn-primary gap-2 px-6 py-3"
                 >
                   <ArrowRight className="h-4 w-4" />
-                  Masuk sebagai Warga
+                  Masuk Staf / Wali Nagari
                 </Link>
                 <Link href="/verify" className="btn-ghost gap-2 px-6 py-3">
                   <FileText className="h-4 w-4" />

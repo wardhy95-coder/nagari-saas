@@ -23,7 +23,7 @@ const highlights = [
   "Audit log append-only sesuai UU PDP",
 ];
 
-type Mode = "warga" | "pengawas" | null;
+type Mode = "staf" | "pengawas" | null;
 
 export default function LoginPage() {
   return (
@@ -36,7 +36,7 @@ export default function LoginPage() {
 function LoginForm() {
   const params = useSearchParams();
   const sebagai = params.get("sebagai");
-  const mode: Mode = sebagai === "warga" || sebagai === "pengawas" ? sebagai : null;
+  const mode: Mode = sebagai === "staf" || sebagai === "pengawas" ? sebagai : null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -64,14 +64,14 @@ function LoginForm() {
         "SUPER_ADMIN_NASIONAL";
 
       // Jalur harus sesuai akun: akun salah jalur dikeluarkan lagi agar tidak "nyasar".
-      if (mode === "warga" && isPengawas) {
+      if (mode === "staf" && isPengawas) {
         await authClient.signOut();
         setError("Akun ini akun pengawas. Gunakan tombol Masuk Pengawas di beranda.");
         return;
       }
       if (mode === "pengawas" && !isPengawas) {
         await authClient.signOut();
-        setError("Akun ini bukan akun pengawas. Gunakan tombol Masuk sebagai Warga.");
+        setError("Akun ini bukan akun pengawas. Gunakan tombol Masuk Staf Nagari.");
         return;
       }
 
@@ -143,7 +143,7 @@ function LoginForm() {
             <div className="mb-6 flex items-start justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-bold text-navy">
-                  {mode === "pengawas" ? "Masuk Pengawas" : mode === "warga" ? "Masuk Warga" : "Masuk"}
+                  {mode === "pengawas" ? "Masuk Pengawas" : mode === "staf" ? "Masuk Staf Nagari" : "Masuk"}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
                   {mode === "pengawas"
@@ -225,7 +225,7 @@ function LoginForm() {
           </div>
 
           <p className="mt-4 text-center text-xs text-slate-400">
-            NIK warga ditampilkan secara masked (terenkripsi) sesuai UU PDP.
+            NIK penduduk ditampilkan secara masked (terenkripsi) sesuai UU PDP.
           </p>
         </div>
       </main>
