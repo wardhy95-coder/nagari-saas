@@ -12,6 +12,7 @@ import {
   FileText,
   FilePlus,
   QrCode,
+  MapPin,
   LogOut,
   Building2,
   type LucideIcon,
@@ -46,6 +47,7 @@ const navGroups: NavGroup[] = [
       { href: "/kependudukan", label: "Dashboard", icon: LayoutDashboard },
       { href: "/kependudukan/penduduk", label: "Penduduk", icon: Users },
       { href: "/kependudukan/mutasi", label: "Mutasi", icon: ArrowLeftRight },
+      { href: "/kependudukan/wilayah", label: "Wilayah", icon: MapPin },
     ],
   },
   {
