@@ -117,10 +117,10 @@ export function DataGridPenduduk({
     let mounted = true;
     (async () => {
       try {
-        const { getCurrentSession } = await import("@/lib/auth-session");
+        const { authClient } = await import("@/lib/auth-client");
         const { hasPermission } = await import("@/lib/rbac");
-        const session = await getCurrentSession();
-        const role = session?.user?.role as string | undefined;
+        const { data: session } = await authClient.getSession();
+        const role = (session?.user as { role?: string } | undefined)?.role;
         const may = (permission: Permission) =>
           !!role && hasPermission(role as any, permission);
         if (mounted) {
