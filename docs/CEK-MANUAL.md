@@ -90,3 +90,10 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 - [ ] Filter Peran dan cari nama/email bekerja; Reset mengosongkan
 - [ ] Jumlah total tampil; pagination 20/halaman (Sebelumnya/Berikutnya)
 - [ ] Nagari tanpa kecamatan tetap tampil saat tanpa filter wilayah
+
+## 10. Wilayah nagari (provinsi/kab-kota/kecamatan)
+- [ ] /superadmin/nagari: "Tambah Wilayah" menambah provinsi, kab/kota (pilih provinsi), kecamatan (pilih kab/kota); kode salah digit ditolak
+- [ ] Form Tambah Nagari: dropdown Provinsi -> Kab/Kota -> Kecamatan berantai (opsional)
+- [ ] Tabel nagari menampilkan kolom Wilayah ("Belum diisi" jika kosong)
+- [ ] Tombol "Wilayah" per nagari: ubah kecamatan, tersimpan
+- [ ] Filter wilayah di Kelola Pengguna ikut terisi setelah wilayah nagari diisi

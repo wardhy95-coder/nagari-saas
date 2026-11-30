@@ -5,6 +5,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/index";
 import { withTenant } from "@/db/tenant";
+import { provinsi, kabupatenKota, kecamatan } from "@/db/schema/wilayah";
 import { tenantDesa, jenisSurat, counterSurat, logAktivitas } from "@/db/schema";
 import { requireAuth } from "@/lib/auth-session";
 import { PERMISSION } from "@/lib/rbac";
@@ -34,6 +35,7 @@ const buatSchema = z.object({
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug hanya huruf kecil, angka, dan tanda hubung")
     .min(3, "Slug minimal 3 karakter")
     .max(60),
+  kecamatanId: z.string().uuid().nullish().or(z.literal("").transform(() => null)),
 });
 
 async function guard() {
@@ -66,9 +68,15 @@ export async function buatNagari(input: unknown): Promise<ActionResult> {
       .limit(1);
     if (dupeKode) return { ok: false, message: "Kode Kemendagri sudah terdaftar." };
 
+    if (v.kecamatanId) {
+      const [kec] = await db.select({ id: kecamatan.id }).from(kecamatan).where(eq(kecamatan.id, v.kecamatanId)).limit(1);
+      if (!kec) return { ok: false, message: "Kecamatan tidak ditemukan." };
+    }
+
     const [t] = await db
       .insert(tenantDesa)
       .values({
+        kecamatanId: v.kecamatanId ?? null,
         kodeKemendagri: v.kodeKemendagri,
         jenisEntitas: v.jenisEntitas,
         nama: v.nama,
@@ -186,6 +194,70 @@ export async function ubahStatusNagari(id: string, aktif: boolean): Promise<Acti
         (aktif ? "Nagari diaktifkan." : "Nagari dinonaktifkan.") +
         (cacheOk ? "" : " Cache Redis gagal diperbarui; perubahan belum berlaku di subdomain."),
     };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+export async function ubahWilayahNagari(id: string, kecamatanId: string | null): Promise<ActionResult> {
+  try {
+    const actor = await guard();
+    const tid = z.string().uuid().parse(id);
+    const kid = z.string().uuid().nullable().parse(kecamatanId || null);
+    const [t] = await db.select().from(tenantDesa).where(eq(tenantDesa.id, tid)).limit(1);
+    if (!t || t.slugSubdomain === PLATFORM_SLUG) return { ok: false, message: "Nagari tidak ditemukan." };
+    if (kid) {
+      const [kec] = await db.select({ id: kecamatan.id }).from(kecamatan).where(eq(kecamatan.id, kid)).limit(1);
+      if (!kec) return { ok: false, message: "Kecamatan tidak ditemukan." };
+    }
+    await db.update(tenantDesa).set({ kecamatanId: kid, updatedAt: new Date() }).where(eq(tenantDesa.id, tid));
+    await withTenant(tid, async (tx) => {
+      await tx.insert(logAktivitas).values({
+        tenantId: tid,
+        userId: actor.pengguna.id,
+        actorRole: actor.role,
+        eventType: "UPDATE_PROFIL",
+        targetTable: "tenant_desa",
+        targetId: tid,
+        newValues: { aksi: "UBAH_WILAYAH_NAGARI", kecamatanId: kid },
+      });
+    });
+    revalidatePath("/superadmin/nagari");
+    revalidatePath("/superadmin/pengguna");
+    return { ok: true, message: "Wilayah diperbarui." };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+const masterSchema = z.object({
+  level: z.enum(["provinsi", "kabupaten", "kecamatan"]),
+  parentId: z.string().uuid().nullish().or(z.literal("").transform(() => null)),
+  kode: z.string().trim().regex(/^\d+$/, "Kode hanya angka").max(6),
+  nama: z.string().trim().min(3, "Nama minimal 3 karakter").max(100),
+});
+
+/** Tambah master wilayah (provinsi / kabupaten-kota / kecamatan). Kode mengikuti Kemendagri. */
+export async function tambahWilayahMaster(input: unknown): Promise<ActionResult> {
+  try {
+    await guard();
+    const v = masterSchema.parse(input);
+    if (v.level === "provinsi") {
+      if (v.kode.length !== 2) return { ok: false, message: "Kode provinsi 2 digit." };
+      const [d] = await db.select({ id: provinsi.id }).from(provinsi).where(eq(provinsi.kodeProvinsi, v.kode)).limit(1);
+      if (d) return { ok: false, message: "Kode provinsi sudah ada." };
+      await db.insert(provinsi).values({ kodeProvinsi: v.kode, nama: v.nama });
+    } else if (v.level === "kabupaten") {
+      if (!v.parentId) return { ok: false, message: "Pilih provinsi dulu." };
+      if (v.kode.length !== 4) return { ok: false, message: "Kode kabupaten/kota 4 digit." };
+      await db.insert(kabupatenKota).values({ provinsiId: v.parentId, kodeKabupatenKota: v.kode, nama: v.nama });
+    } else {
+      if (!v.parentId) return { ok: false, message: "Pilih kabupaten/kota dulu." };
+      if (v.kode.length !== 6) return { ok: false, message: "Kode kecamatan 6 digit." };
+      await db.insert(kecamatan).values({ kabupatenKotaId: v.parentId, kodeKecamatan: v.kode, nama: v.nama });
+    }
+    revalidatePath("/superadmin/nagari");
+    return { ok: true, message: `${v.nama} ditambahkan.` };
   } catch (e) {
     return err(e);
   }

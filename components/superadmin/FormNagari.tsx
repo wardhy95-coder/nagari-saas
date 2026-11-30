@@ -4,8 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2 } from "lucide-react";
 import { buatNagari } from "@/app/superadmin/nagari/actions";
+import { PilihWilayah } from "@/components/superadmin/PilihWilayah";
+import type { WilayahMaster } from "@/lib/superadmin-data";
 
-export function FormNagari() {
+export function FormNagari({ master }: { master: WilayahMaster }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -22,6 +24,7 @@ export function FormNagari() {
         jenisEntitas: fd.get("jenisEntitas"),
         kodeKemendagri: fd.get("kodeKemendagri"),
         slug: fd.get("slug"),
+        kecamatanId: fd.get("kecamatanId"),
       });
       setPesan({ ok: r.ok, text: r.message });
       if (r.ok) {
@@ -73,6 +76,7 @@ export function FormNagari() {
               placeholder="sungai-pua"
             />
           </Field>
+          <PilihWilayah master={master} />
           <div className="md:col-span-2">
             <button type="submit" disabled={pending} className="btn-primary gap-2">
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}

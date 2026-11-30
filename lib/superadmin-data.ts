@@ -251,7 +251,31 @@ export type NagariAdminRow = {
   kode: string;
   jenis: string;
   aktif: boolean;
+  kecamatanId: string | null;
+  wilayah: string;
 };
+
+export type WilayahMaster = {
+  provinsi: { id: string; nama: string }[];
+  kabupaten: { id: string; nama: string; parent: string }[];
+  kecamatan: { id: string; nama: string; parent: string }[];
+};
+
+/** Master wilayah (tabel global, tanpa RLS) untuk pilihan berantai. */
+export async function getWilayahMaster(): Promise<WilayahMaster> {
+  const [p, k, c] = await Promise.all([
+    db.select({ id: provinsi.id, nama: provinsi.nama }).from(provinsi).orderBy(provinsi.nama),
+    db
+      .select({ id: kabupatenKota.id, nama: kabupatenKota.nama, parent: kabupatenKota.provinsiId })
+      .from(kabupatenKota)
+      .orderBy(kabupatenKota.nama),
+    db
+      .select({ id: kecamatan.id, nama: kecamatan.nama, parent: kecamatan.kabupatenKotaId })
+      .from(kecamatan)
+      .orderBy(kecamatan.nama),
+  ]);
+  return { provinsi: p, kabupaten: k, kecamatan: c };
+}
 
 export async function getNagariAdminList(): Promise<NagariAdminRow[]> {
   const rows = await db
@@ -262,10 +286,21 @@ export async function getNagariAdminList(): Promise<NagariAdminRow[]> {
       kode: tenantDesa.kodeKemendagri,
       jenis: tenantDesa.jenisEntitas,
       aktif: tenantDesa.statusAktif,
+      kecamatanId: tenantDesa.kecamatanId,
+      kecNama: kecamatan.nama,
+      kabNama: kabupatenKota.nama,
+      provNama: provinsi.nama,
     })
     .from(tenantDesa)
+    .leftJoin(kecamatan, eq(tenantDesa.kecamatanId, kecamatan.id))
+    .leftJoin(kabupatenKota, eq(kecamatan.kabupatenKotaId, kabupatenKota.id))
+    .leftJoin(provinsi, eq(kabupatenKota.provinsiId, provinsi.id))
     .orderBy(tenantDesa.nama);
   return rows
     .filter((r) => r.slug !== PLATFORM_SLUG_NAGARI)
-    .map((r) => ({ ...r, jenis: r.jenis as string }));
+    .map(({ kecNama, kabNama, provNama, ...r }) => ({
+      ...r,
+      jenis: r.jenis as string,
+      wilayah: kecNama ? `${kecNama}, ${kabNama}, ${provNama}` : "",
+    }));
 }

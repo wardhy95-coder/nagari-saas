@@ -2,9 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Building2, ArrowLeft } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth-session";
-import { getNagariAdminList } from "@/lib/superadmin-data";
+import { getNagariAdminList, getWilayahMaster } from "@/lib/superadmin-data";
 import { PERAN_AGREGAT } from "@/lib/rbac";
 import { FormNagari } from "@/components/superadmin/FormNagari";
+import { FormWilayahMaster } from "@/components/superadmin/FormWilayahMaster";
 import { AksiNagari } from "@/components/superadmin/AksiNagari";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function NagariPage() {
   if ((session?.user as { role?: string } | undefined)?.role !== PERAN_AGREGAT.SUPER_ADMIN_NASIONAL) {
     redirect("/login");
   }
-  const rows = await getNagariAdminList();
+  const [rows, master] = await Promise.all([getNagariAdminList(), getWilayahMaster()]);
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -41,7 +42,9 @@ export default async function NagariPage() {
           </p>
         </div>
 
-        <FormNagari />
+        <FormWilayahMaster master={master} />
+
+        <FormNagari master={master} />
 
         <div className="card-soft overflow-hidden">
           {rows.length === 0 ? (
@@ -54,6 +57,7 @@ export default async function NagariPage() {
                     <th className="px-6 py-3 font-semibold">Nagari</th>
                     <th className="px-4 py-3 font-semibold">Kode</th>
                     <th className="px-4 py-3 font-semibold">Jenis</th>
+                    <th className="px-4 py-3 font-semibold">Wilayah</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
                     <th className="px-6 py-3" />
                   </tr>
@@ -67,6 +71,7 @@ export default async function NagariPage() {
                       </td>
                       <td className="px-4 py-4 tabular-nums text-navy-700">{r.kode}</td>
                       <td className="px-4 py-4 text-navy-700">{r.jenis}</td>
+                      <td className="px-4 py-4 text-navy-700">{r.wilayah || <span className="text-amber-600">Belum diisi</span>}</td>
                       <td className="px-4 py-4">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -77,7 +82,7 @@ export default async function NagariPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <AksiNagari id={r.id} nama={r.nama} aktif={r.aktif} />
+                        <AksiNagari id={r.id} nama={r.nama} aktif={r.aktif} kecamatanId={r.kecamatanId} master={master} />
                       </td>
                     </tr>
                   ))}
