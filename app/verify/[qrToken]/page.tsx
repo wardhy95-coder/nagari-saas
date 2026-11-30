@@ -1,119 +1,83 @@
-import { db } from "@/db/index";
+import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { CheckCircle, XCircle, FileText, Clock, ShieldCheck, Link2, Copy } from "lucide-react";
+import { CheckCircle2, XCircle, ArrowLeft } from "lucide-react";
+import { db } from "@/db/index";
+import { CopyHash } from "@/components/surat/CopyHash";
 
-interface VerifyPageProps {
-  params: { qrToken: string };
-}
+export const dynamic = "force-dynamic";
 
-export default async function VerifyPage({ params }: VerifyPageProps) {
+const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Halaman publik. HANYA menampilkan nomor, tanggal, status, dan hash dokumen.
+ * Data pemohon (termasuk snapshot) sengaja tidak ditampilkan.
+ */
+export default async function VerifyPage({ params }: { params: { qrToken: string } }) {
   const { qrToken } = params;
 
-  // Gunakan fungsi SECURITY DEFINER untuk bypass RLS (verifikasi publik tanpa tenant context)
-  const result = await db.execute(sql`
-    SELECT * FROM verify_surat_by_qr_token(${qrToken}::uuid)
-  `);
+  let row: Record<string, any> | undefined;
+  if (uuidRe.test(qrToken)) {
+    // Fungsi SECURITY DEFINER agar verifikasi publik dapat melewati RLS.
+    const result = await db.execute(sql`SELECT * FROM verify_surat_by_qr_token(${qrToken}::uuid)`);
+    row = (result.rows as any[])?.[0];
+  }
 
-  const row = (result.rows as any[])?.[0];
-  const isValid = !!row && row.status === "SELESAI" && !!row.document_hash;
+  const valid = !!row && row.status === "SELESAI" && !!row.document_hash;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-6 md:p-8">
-        <div className="text-center mb-6">
-          {isValid ? (
-            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle className="w-9 h-9 text-emerald-600" />
-            </div>
-          ) : (
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <XCircle className="w-9 h-9 text-red-600" />
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
+      <div className="w-full max-w-md">
+        <div className="card-soft p-6 sm:p-8">
+          <div
+            className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full ${
+              valid ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"
+            }`}
+          >
+            {valid ? <CheckCircle2 className="h-9 w-9" /> : <XCircle className="h-9 w-9" />}
+          </div>
+          <h1 className="text-center text-2xl font-bold text-navy">{valid ? "Surat Valid" : "Surat Tidak Valid"}</h1>
+          <p className="mb-6 mt-2 text-center text-sm text-slate-600">
+            {valid
+              ? "Dokumen ini diterbitkan resmi. Cocokkan hash di bawah dengan hash pada berkas."
+              : row
+              ? "Surat ini belum disetujui atau dokumennya tidak valid."
+              : "Surat dengan token ini tidak ditemukan."}
+          </p>
+
+          {row && (
+            <dl className="divide-y divide-navy-100 rounded-xl border border-navy-100 px-4 text-sm">
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Nomor surat</dt>
+                <dd className="font-mono text-xs tabular-nums text-navy">{row.nomor_surat}</dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Tanggal terbit</dt>
+                <dd className="tabular-nums text-navy">{row.tanggal_surat}</dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Status</dt>
+                <dd className={`font-semibold ${row.status === "SELESAI" ? "text-emerald-600" : "text-red-600"}`}>
+                  {row.status}
+                </dd>
+              </div>
+              {row.document_hash && (
+                <div className="py-3">
+                  <dt className="mb-1 text-slate-500">Hash dokumen</dt>
+                  <dd className="break-all font-mono text-xs text-navy">{row.document_hash}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+
+          {valid && row?.document_hash && (
+            <div className="mt-5">
+              <CopyHash value={row.document_hash} />
             </div>
           )}
-          <h1 className="text-2xl font-bold text-slate-900 mb-1 tabular-nums">
-            {isValid ? "Surat Valid" : "Surat Tidak Valid"}
-          </h1>
-          <p className="text-sm text-slate-600">
-            Keaslikan dokumen resmi dapat diverifikasi melalui hash dokumen.
-          </p>
         </div>
-
-        {row && (
-          <div className="space-y-3 text-left mb-6">
-            <div className="flex justify-between border-b border-slate-200 pb-2">
-              <span className="text-slate-500 text-sm">Nomor Surat</span>
-              <span className="font-mono text-sm tabular-nums">{row.nomor_surat}</span>
-            </div>
-            <div className="flex justify-between border-b border-slate-200 pb-2">
-              <span className="text-slate-500 text-sm">Tanggal Terbit</span>
-              <span className="text-sm tabular-nums">{row.tanggal_surat}</span>
-            </div>
-            <div className="flex justify-between border-b border-slate-200 pb-2">
-              <span className="text-slate-500 text-sm">Status</span>
-              <span className={`text-sm font-medium ${row.status === "SELESAI" ? "text-emerald-600" : "text-red-600"}`}>
-                {row.status}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-slate-200 pb-2">
-              <span className="text-slate-500 text-sm">Hash Dokumen</span>
-              <span className="font-mono text-xs break-all text-slate-700">
-                {row.document_hash}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {!row && (
-          <p className="text-red-600 text-sm mb-6 text-center">
-            Surat dengan token verifikasi ini tidak ditemukan.
-          </p>
-        )}
-
-        {!isValid && row && (
-          <p className="text-red-600 text-sm mb-6 text-center">
-            Surat ini belum disetujui atau dokumen tidak valid.
-          </p>
-        )}
-
-        {isValid && (
-          <p className="text-slate-600 text-sm mb-6 text-center">
-            Dokumen ini sah dan telah diterbitkan oleh pemerintah desa. Hash dokumen dapat
-            diverifikasi untuk memastikan keaslian berkas.
-          </p>
-        )}
-
-        {row?.data_snapshot && isValid && (
-          <details className="mt-6 text-left border border-slate-200 rounded-lg overflow-hidden bg-slate-50/50">
-            <summary className="p-4 bg-slate-100 font-medium cursor-pointer hover:bg-slate-200 flex items-center justify-between">
-              <span>Lihat Data Snapshot</span>
-              <ShieldCheck className="w-4 h-4 text-slate-500" />
-            </summary>
-            <div className="p-4">
-              <pre className="text-xs overflow-x-auto font-mono text-slate-600">
-                {JSON.stringify(row.data_snapshot, null, 2)}
-              </pre>
-            </div>
-          </details>
-        )}
-
-        {isValid && row && (
-          <div className="mt-6 flex gap-2">
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(row.document_hash);
-              }}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm text-slate-700 hover:bg-slate-50 transition"
-            >
-              <Copy className="w-3 h-3" /> Salin Hash
-            </button>
-            <a
-              href={`/verify/${qrToken}`}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm text-brand-500 hover:bg-brand-50 transition"
-            >
-              <Link2 className="w-3 h-3" /> Bagikan Tautan
-            </a>
-          </div>
-        )}
+        <Link href="/verify" className="mt-4 flex items-center justify-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-500">
+          <ArrowLeft className="h-4 w-4" /> Periksa surat lain
+        </Link>
       </div>
     </div>
   );

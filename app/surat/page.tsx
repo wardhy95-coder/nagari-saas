@@ -1,197 +1,190 @@
-import React from "react";
+import Link from "next/link";
 import { headers } from "next/headers";
+import { FilePlus, Search, ArrowRight, Download } from "lucide-react";
 import { getSuratList, getSuratFilterOptions } from "./actions";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CheckCircle, Clock, AlertCircle, RefreshCw, FileText, ArrowRight } from "lucide-react";
 
-function statusBadge(status: string) {
-  const variants: Record<string, { variant: string; label: string; Icon: any }> = {
-    DRAFT: { variant: "outline", label: "Draft", Icon: RefreshCw },
-    MENUNGGU_PERIKSA: { variant: "blue", label: "Menunggu Periksa", Icon: Clock },
-    MENUNGGU_TTD: { variant: "yellow", label: "Menunggu TTD", Icon: Clock },
-    SELESAI: { variant: "emerald", label: "Selesai", Icon: CheckCircle },
-    DITOLAK: { variant: "error", label: "Ditolak", Icon: AlertCircle },
-  };
-  const conf = variants[status] || { variant: "outline", label: status, Icon: FileText };
-  return (
-    <Badge variant={conf.variant as any} className="flex items-center gap-1.5">
-      {conf.Icon ? React.createElement(conf.Icon as any, { className: "w-3 h-3" }) : null}
-      {conf.label}
-    </Badge>
-  );
-}
+export const dynamic = "force-dynamic";
 
-export default async function SuratListPage() {
+const STATUS: Record<string, { label: string; cls: string }> = {
+  DRAFT: { label: "Draft", cls: "bg-navy-100 text-navy-700" },
+  MENUNGGU_PERIKSA: { label: "Menunggu Periksa", cls: "bg-brand-50 text-brand-600" },
+  MENUNGGU_TTD: { label: "Menunggu TTD", cls: "bg-amber-50 text-amber-700" },
+  SELESAI: { label: "Selesai", cls: "bg-emerald-50 text-emerald-700" },
+  DITOLAK: { label: "Ditolak", cls: "bg-red-50 text-red-700" },
+};
+
+const uuidRe = /^[0-9a-f-]{36}$/i;
+
+type SP = { jenis?: string; status?: string; page?: string };
+
+export default async function SuratListPage({
+  searchParams,
+}: {
+  searchParams: Promise<SP> | SP;
+}) {
   const headerStore = await headers();
   const tenantId = headerStore.get("x-tenant-id");
 
   if (!tenantId) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-slate-600">
-        <div className="max-w-md">
-          <h2 className="text-lg font-bold text-slate-900 mb-2">
-            Tenant tidak terdeteksi
-          </h2>
-          <p className="text-sm">
-            Akses melalui subdomain desa, contoh{" "}
-            <code className="font-mono text-slate-400">
-              sungaipua.localhost:3000
-            </code>
-            .
-          </p>
-        </div>
+      <div className="card-soft p-8 text-slate-600">
+        <h2 className="mb-2 text-lg font-bold text-navy">Nagari tidak terdeteksi</h2>
+        <p className="text-sm">
+          Akses melalui subdomain nagari, contoh{" "}
+          <code className="font-mono text-slate-500">nagari-ujicoba.localhost:3000</code>.
+        </p>
       </div>
     );
   }
 
+  const sp = await searchParams;
   const options = await getSuratFilterOptions(tenantId);
-  const page = 1;
+  const jenis = sp.jenis && uuidRe.test(sp.jenis) ? sp.jenis : undefined;
+  const status = sp.status && sp.status in STATUS ? sp.status : undefined;
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const pageSize = 20;
+
   const { data, total } = await getSuratList(tenantId, {
     page,
     pageSize,
+    jenisSuratId: jenis,
+    status,
   });
+
+  const qs = (p: number) => {
+    const u = new URLSearchParams();
+    if (jenis) u.set("jenis", jenis);
+    if (status) u.set("status", status);
+    u.set("page", String(p));
+    return `/surat?${u.toString()}`;
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="max-w-xl text-slate-600">
+          Penerbitan surat resmi dengan penomoran otomatis dan QR verifikasi.
+        </p>
+        <Link href="/surat/buat" className="btn-primary gap-2">
+          <FilePlus className="h-4 w-4" /> Buat Surat
+        </Link>
+      </div>
+
+      <form method="get" className="card-soft grid gap-4 p-5 md:grid-cols-[1fr_1fr_auto]">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tabular-nums tracking-tight">Daftar Surat</h1>
-          <p className="text-slate-600 mt-2">
-            Kelola penerbitan surat resmi dengan penomoran otomatis dan QR Code.
-          </p>
+          <label htmlFor="jenis" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Jenis surat
+          </label>
+          <select id="jenis" name="jenis" defaultValue={jenis ?? ""} className="input-soft">
+            <option value="">Semua</option>
+            {options.jenisSurat.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.nama} ({j.kodeKlasifikasi})
+              </option>
+            ))}
+          </select>
         </div>
-        <a
-          href="/surat/buat"
-          className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-brand-500 rounded-xl shadow-soft hover:bg-brand-600 hover:shadow-soft-lg transition-all duration-200"
-        >
-          <FileText className="w-4 h-4" /> Buat Surat Baru
-        </a>
-      </div>
-
-      {/* Filter */}
-      <div className="card-soft p-5">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">
-              Jenis Surat
-            </label>
-            <select className="w-full input-soft bg-white">
-              <option value="">Semua</option>
-              {options.jenisSurat.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.nama} ({j.kodeKlasifikasi})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">
-              Status
-            </label>
-            <select className="w-full input-soft bg-white">
-              <option value="">Semua</option>
-              {options.statuses.map((s) => (
-                <option key={s} value={s}>
-                  {s.replace(/_/g, " ").toLowerCase()}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-end pt-2">
-            <button className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-brand-600 bg-brand-50 rounded-xl border border-brand-100 hover:bg-brand-100 transition-all duration-200">
-              <ArrowRight className="w-3 h-3" /> Cari
-            </button>
-          </div>
+        <div>
+          <label htmlFor="status" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Status
+          </label>
+          <select id="status" name="status" defaultValue={status ?? ""} className="input-soft">
+            <option value="">Semua</option>
+            {Object.entries(STATUS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
         </div>
-      </div>
+        <div className="flex items-end">
+          <button type="submit" className="btn-primary w-full gap-2 md:w-auto">
+            <Search className="h-4 w-4" /> Terapkan
+          </button>
+        </div>
+      </form>
 
-      {/* Table */}
       <div className="card-soft overflow-hidden">
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <TableHead className="w-20 px-6 py-4">Nomor Surat</TableHead>
-                <TableHead className="w-24 px-6 py-4">Tanggal</TableHead>
-                <TableHead className="px-6 py-4">Jenis Surat</TableHead>
-                <TableHead className="w-24 px-6 py-4">Pemohon</TableHead>
-                <TableHead className="w-20 px-6 py-4">Status</TableHead>
-                <TableHead className="w-28 px-6 py-4 text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-canvas text-xs uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-6 py-3 font-semibold">Nomor</th>
+                <th className="px-4 py-3 font-semibold">Tanggal</th>
+                <th className="px-4 py-3 font-semibold">Jenis</th>
+                <th className="px-4 py-3 font-semibold">Pemohon</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-6 py-3" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-navy-100">
               {data.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-slate-500">
-                    Belum ada data surat.
-                  </TableCell>
-                </TableRow>
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
+                    Belum ada surat.
+                  </td>
+                </tr>
               ) : (
-                data.map((surat) => (
-                  <TableRow
-                    key={surat.id}
-                    className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
-                  >
-                    <TableCell className="px-6 py-4 font-mono text-sm text-slate-700 tabular-nums">
-                      {surat.nomorSurat}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-slate-600">
-                      {surat.tanggalSurat}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-slate-700">
-                      {surat.jenisSurat?.nama || "-"}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-sm font-medium text-slate-900">
-                      {surat.penduduk?.namaLengkap || "-"}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-sm">{statusBadge(surat.status)}</TableCell>
-                    <TableCell className="px-6 py-4 text-sm flex gap-2 justify-end">
-                      <a
-                        href={`/surat/${surat.id}`}
-                        className="flex items-center gap-1.5 text-brand-500 hover:text-brand-600 font-medium transition-colors"
-                      >
-                        <ArrowRight className="w-3 h-3" /> Detail
-                      </a>
-                      {surat.status === "SELESAI" && (
-                        <a
-                          href={`/surat/${surat.id}/cetak`}
-                          className="flex items-center gap-1.5 text-slate-500 hover:text-slate-700 font-medium transition-colors"
-                        >
-                          Cetak
-                        </a>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
+                data.map((s) => {
+                  const st = STATUS[s.status] ?? STATUS.DRAFT;
+                  return (
+                    <tr key={s.id} className="hover:bg-canvas/60">
+                      <td className="whitespace-nowrap px-6 py-3 font-mono text-xs tabular-nums text-navy-700">
+                        {s.nomorSurat}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-600">{s.tanggalSurat}</td>
+                      <td className="px-4 py-3 text-navy-700">{s.jenisSurat?.nama || "-"}</td>
+                      <td className="px-4 py-3 font-semibold text-navy">{s.penduduk?.namaLengkap || "-"}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${st.cls}`}>
+                          {st.label}
+                        </span>
+                      </td>
+                      <td className="px-6 py-3">
+                        <div className="flex justify-end gap-4">
+                          <Link
+                            href={`/surat/${s.id}`}
+                            className="inline-flex items-center gap-1 font-semibold text-brand-500 hover:text-brand-600"
+                          >
+                            Detail <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                          {s.status === "SELESAI" && (
+                            <a
+                              href={`/api/surat/${s.id}/pdf`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-navy"
+                            >
+                              <Download className="h-3.5 w-3.5" /> PDF
+                            </a>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* Pagination */}
       {total > pageSize && (
-        <div className="flex items-center justify-between text-sm text-slate-600 mt-2">
-          <p className="font-medium">
-            Menampilkan {((page - 1) * pageSize + 1).toLocaleString()}-{" "}
-            {Math.min(page * pageSize, total).toLocaleString()} dari{" "}
-            {total.toLocaleString()} data
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+          <p>
+            Menampilkan {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, total)} dari {total} data
           </p>
           <div className="flex gap-2">
-            <button
-              disabled={page === 1}
-              className="px-4 py-2 text-sm font-medium border border-slate-200 rounded-xl bg-white disabled:opacity-50 disabled:pointer-events-none hover:bg-slate-50 transition-colors"
-            >
-              Sebelumnya
-            </button>
-            <button
-              disabled={page * pageSize >= total}
-              className="px-4 py-2 text-sm font-medium border border-slate-200 rounded-xl bg-white disabled:opacity-50 disabled:pointer-events-none hover:bg-slate-50 transition-colors"
-            >
-              Berikutnya
-            </button>
+            {page > 1 ? (
+              <Link href={qs(page - 1)} className="btn-ghost">Sebelumnya</Link>
+            ) : (
+              <span className="btn-ghost pointer-events-none opacity-50">Sebelumnya</span>
+            )}
+            {page * pageSize < total ? (
+              <Link href={qs(page + 1)} className="btn-ghost">Berikutnya</Link>
+            ) : (
+              <span className="btn-ghost pointer-events-none opacity-50">Berikutnya</span>
+            )}
           </div>
         </div>
       )}

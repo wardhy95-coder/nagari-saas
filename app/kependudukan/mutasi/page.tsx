@@ -1,11 +1,9 @@
 import { headers } from "next/headers";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { FormMutasi } from "@/components/kependudukan/FormMutasi";
 import { getMutasiList } from "@/app/kependudukan/mutasi/actions";
 import { getPendudukOptions } from "@/app/kependudukan/penduduk/actions";
 import { mutasiSearchSchema } from "@/lib/validations/mutasi";
-import { Plus, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
 export default async function MutasiPage() {
   const headerStore = await headers();
@@ -41,86 +39,84 @@ export default async function MutasiPage() {
     PINDAH_KELUAR: "Pindah Keluar",
     DATANG: "Datang",
   };
-  const jenisVariant: Record<string, string> = {
-    LAHIR: "blue",
-    MATI: "red",
-    PINDAH_KELUAR: "yellow",
-    DATANG: "emerald",
+
+  const jenisCls: Record<string, string> = {
+    LAHIR: "bg-brand-50 text-brand-600",
+    MATI: "bg-red-50 text-red-700",
+    PINDAH_KELUAR: "bg-amber-50 text-amber-700",
+    DATANG: "bg-emerald-50 text-emerald-700",
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tabular-nums">Mutasi Penduduk</h1>
-          <p className="text-slate-600 mt-1">
-            Pencatatan kelahiran, kematian, pindah keluar, dan datang.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="max-w-xl text-slate-600">
+          Pencatatan kelahiran, kematian, pindah keluar, dan datang.
+        </p>
         <FormMutasi tenantId={tenantId} pendudukOptions={pendudukOptions} />
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-slate-900 tabular-nums">Riwayat Mutasi</h2>
-          <Button variant="outline" size="sm">
-            <Plus className="w-4 h-4 mr-2" /> Catat Mutasi Baru
-          </Button>
+      <div className="card-soft overflow-hidden">
+        <div className="border-b border-navy-100 px-6 py-4">
+          <h2 className="text-lg font-bold tracking-tight text-navy">Riwayat Mutasi</h2>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-100 text-slate-600">
-                <th className="p-3 border">Tanggal</th>
-                <th className="p-3 border">NIK (Masked)</th>
-                <th className="p-3 border">Nama Lengkap</th>
-                <th className="p-3 border">Jenis Mutasi</th>
-                <th className="p-3 border">Alamat Asal</th>
-                <th className="p-3 border">Alamat Tujuan</th>
-                <th className="p-3 border">Keterangan</th>
-                <th className="p-3 border">Bukti</th>
-                <th className="p-3 border">Dicatat</th>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-canvas text-xs uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-6 py-3 font-semibold">Tanggal</th>
+                <th className="px-4 py-3 font-semibold">Penduduk</th>
+                <th className="px-4 py-3 font-semibold">Jenis</th>
+                <th className="px-4 py-3 font-semibold">Asal</th>
+                <th className="px-4 py-3 font-semibold">Tujuan</th>
+                <th className="px-4 py-3 font-semibold">Keterangan</th>
+                <th className="px-4 py-3 font-semibold">Bukti</th>
+                <th className="px-6 py-3 font-semibold">Dicatat</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-navy-100">
               {mutasiData.data.length === 0 && (
                 <tr>
-                  <td className="p-3 h-24 text-center text-slate-500" colSpan={9}>
+                  <td className="h-28 px-6 py-3 text-center text-slate-500" colSpan={8}>
                     Belum ada riwayat mutasi.
                   </td>
                 </tr>
               )}
               {mutasiData.data.map((m) => (
-                <tr key={m.id} className="border-b hover:bg-slate-50">
-                  <td className="p-3 font-mono">{m.tanggalMutasi ?? "-"}</td>
-                  <td className="p-3 font-mono text-slate-700">
-                    {m.nikMasked ?? "-"}
+                <tr key={m.id} className="hover:bg-canvas/60">
+                  <td className="whitespace-nowrap px-6 py-3 tabular-nums text-navy-700">{m.tanggalMutasi ?? "-"}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-navy">{m.namaLengkap ?? "-"}</p>
+                    <p className="font-mono text-xs text-slate-500">{m.nikMasked ?? "-"}</p>
                   </td>
-                  <td className="p-3 font-medium">{m.namaLengkap ?? "-"}</td>
-                  <td className="p-3">
-                    <Badge variant={jenisVariant[m.jenisMutasi] as any}>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        jenisCls[m.jenisMutasi] ?? "bg-navy-100 text-navy-700"
+                      }`}
+                    >
                       {jenisLabel[m.jenisMutasi] ?? m.jenisMutasi}
-                    </Badge>
+                    </span>
                   </td>
-                  <td className="p-3 text-slate-600">{m.alamatAsal ?? "-"}</td>
-                  <td className="p-3 text-slate-600">{m.alamatTujuan ?? "-"}</td>
-                  <td className="p-3 text-slate-600">{m.keterangan ?? "-"}</td>
-                  <td className="p-3">
+                  <td className="px-4 py-3 text-slate-600">{m.alamatAsal ?? "-"}</td>
+                  <td className="px-4 py-3 text-slate-600">{m.alamatTujuan ?? "-"}</td>
+                  <td className="px-4 py-3 text-slate-600">{m.keterangan ?? "-"}</td>
+                  <td className="px-4 py-3">
                     {m.buktiFileUrl ? (
                       <a
                         href={m.buktiFileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-brand-500 hover:underline flex items-center gap-1"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-brand-500 hover:text-brand-600"
                       >
-                        <ExternalLink className="w-3 h-3" /> Lihat
+                        <ExternalLink className="h-3.5 w-3.5" /> Lihat
                       </a>
                     ) : (
-                      <span className="text-slate-400 text-xs">-</span>
+                      <span className="text-xs text-slate-400">-</span>
                     )}
                   </td>
-                  <td className="p-3 font-mono text-xs text-slate-500">
+                  <td className="whitespace-nowrap px-6 py-3 text-xs tabular-nums text-slate-500">
                     {new Date(m.createdAt).toLocaleString("id-ID")}
                   </td>
                 </tr>
@@ -129,7 +125,7 @@ export default async function MutasiPage() {
           </table>
         </div>
 
-        <div className="mt-2 text-xs text-slate-500">
+        <div className="border-t border-navy-100 px-6 py-3 text-xs text-slate-500">
           Menampilkan {mutasiData.data.length} dari {mutasiData.total} data
         </div>
       </div>

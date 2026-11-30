@@ -30,13 +30,10 @@ export default async function PendudukPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Data Penduduk</h1>
-          <p className="text-slate-600 mt-1">
-            Kelola data kependudukan desa/nagari dengan isolasi multi-tenant.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="max-w-xl text-slate-600">
+          Kelola data kependudukan nagari. NIK ditampilkan masked dan hanya dibuka lewat audit.
+        </p>
         <FormPenduduk tenantId={tenantId} options={options} />
       </div>
 
