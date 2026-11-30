@@ -20,8 +20,7 @@ import {
   SuratApproveValues,
   SuratSearchValues,
 } from "@/lib/validations/surat";
-import { generateSuratPdfWithHash } from "@/lib/surat/pdf";
-import { generateQrCodeDataUrl } from "@/lib/surat/qr";
+import { renderSnapshotPdf, type SuratSnapshot } from "@/lib/surat/render";
 import { headers } from "next/headers";
 import { eq, and, isNull, ilike, or, desc, sql } from "drizzle-orm";
 import { PERMISSION } from "@/lib/rbac";
@@ -466,18 +465,17 @@ export async function approveSurat(values: SuratApproveValues) {
       .limit(1);
 
     const verifyBaseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
-    const qrCodeDataUrl = await generateQrCodeDataUrl(
-      suratData.qrToken.toString(),
-      verifyBaseUrl
-    );
 
-    const dataSnapshot = {
+    const dataSnapshot: SuratSnapshot = {
+      version: 2,
+      tenantNama: tenantData?.nama ?? "",
+      jenisSuratNama: jenisData?.nama ?? "Surat Keterangan",
       nomorSurat: suratData.nomorSurat,
       tanggalTerbit: suratData.tanggalSurat,
-      keperluan: suratData.keperluan,
+      keperluan: suratData.keperluan ?? "",
       pemohon: {
         nama: pendudukData.namaLengkap,
-        nik: nikUtuh,
+        nikEncrypted: pendudukData.nikEncrypted,
         nikMasked: maskNik(nikUtuh),
         tempatLahir: pendudukData.tempatLahir,
         tanggalLahir: pendudukData.tanggalLahir,
@@ -489,41 +487,14 @@ export async function approveSurat(values: SuratApproveValues) {
         alamat: pendudukData.alamat,
       },
       dataTambahan: suratData.dataTambahan,
-      label: {
-        entitas: labelEntitas,
-        kepala: labelKepala,
-        subWilayah: labelSubWilayah,
-      },
-      qrToken: suratData.qrToken,
+      label: { entitas: labelEntitas, kepala: labelKepala, subWilayah: labelSubWilayah },
+      pejabat: { nama: tenantData?.nama ?? "", jabatan: labelKepala, nip: "-" },
+      qrToken: suratData.qrToken.toString(),
+      verifyBaseUrl,
+      tanggalDibuat: new Date().toISOString(),
     };
 
-    const { buffer, documentHash } = await generateSuratPdfWithHash({
-      tenantNama: tenantData?.nama ?? "",
-      tenantKabupaten: "",
-      tenantKecamatan: "",
-      tenantAlamat: "",
-      labelEntitas,
-      labelKepala,
-      labelSubWilayah,
-      namaSurat: jenisData?.nama ?? "Surat Keterangan",
-      nomorSurat: suratData.nomorSurat,
-      tanggalTerbit: suratData.tanggalSurat,
-      keperluan: suratData.keperluan ?? "",
-      pemohonNama: pendudukData.namaLengkap,
-      pemohonNik: nikUtuh ?? "-",
-      pemohonTtl: `${pendudukData.tempatLahir ?? "-"}, ${pendudukData.tanggalLahir ?? "-"}`,
-      pemohonJenisKelamin: pendudukData.jenisKelamin,
-      pemohonAgama: pendudukData.agama ?? "-",
-      pemohonPekerjaan: pendudukData.pekerjaan ?? "-",
-      pemohonStatusKawin: pendudukData.statusPerkawinan ?? "-",
-      pemohonSuku: pendudukData.suku ?? null,
-      pemohonAlamat: pendudukData.alamat ?? "-",
-      pemohonSubWilayah: undefined,
-      pejabatNama: tenantData?.nama ?? "",
-      pejabatJabatan: labelKepala,
-      pejabatNip: "-",
-      qrCodeDataUrl,
-    });
+    const { documentHash } = await renderSnapshotPdf(dataSnapshot);
 
     const [updated] = await tx
       .update(suratKeluar)

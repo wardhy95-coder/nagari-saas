@@ -77,8 +77,8 @@ export function SuratAksi({ id, status, metodeTtd, bolehBuat, bolehTerbit }: Pro
     );
   if (status === "SELESAI")
     tombol.push(
-      <Btn key="cetak" onClick={() => window.print()} icon={Printer}>
-        Cetak
+      <Btn key="pdf" onClick={() => window.open(`/api/surat/${id}/pdf`, "_blank", "noopener")} icon={Printer}>
+        Unduh / Cetak PDF
       </Btn>
     );
 

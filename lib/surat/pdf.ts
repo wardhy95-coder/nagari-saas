@@ -41,6 +41,8 @@ export async function generateSuratPdf(options: {
   pejabatJabatan: string;
   pejabatNip: string;
   qrCodeDataUrl: string;
+  /** Waktu tetap untuk metadata PDF agar hasil render deterministik (hash stabil). */
+  tanggalDibuat?: Date;
 }): Promise<Buffer> {
   const {
     tenantNama,
@@ -71,6 +73,12 @@ export async function generateSuratPdf(options: {
   } = options;
 
   const pdfDoc = await PDFDocument.create();
+  if (options.tanggalDibuat) {
+    pdfDoc.setCreationDate(options.tanggalDibuat);
+    pdfDoc.setModificationDate(options.tanggalDibuat);
+  }
+  pdfDoc.setProducer("Nagari SaaS");
+  pdfDoc.setCreator("Nagari SaaS");
   const page = pdfDoc.addPage([595.28, 841.89]); // A4
   const { width, height } = page.getSize();
 
@@ -90,15 +98,22 @@ export async function generateSuratPdf(options: {
     });
   };
 
-  // --- Kop Surat ---
-  writeLine(`PEMERINTAH KABUPATEN ${tenantKabupaten}`, 12, true, y);
-  y -= 20;
-  writeLine(`KECAMATAN ${tenantKecamatan}`, 12, true, y);
-  y -= 20;
+  // --- Kop Surat (baris kosong dilewati) ---
+  if (tenantKabupaten) {
+    writeLine(`PEMERINTAH KABUPATEN ${tenantKabupaten}`, 12, true, y);
+    y -= 20;
+  }
+  if (tenantKecamatan) {
+    writeLine(`KECAMATAN ${tenantKecamatan}`, 12, true, y);
+    y -= 20;
+  }
   writeLine(`${labelEntitas.toUpperCase()} ${tenantNama.toUpperCase()}`, 14, true, y);
   y -= 15;
-  writeLine(tenantAlamat, 10, false, y);
-  y -= 25;
+  if (tenantAlamat) {
+    writeLine(tenantAlamat, 10, false, y);
+    y -= 15;
+  }
+  y -= 10;
 
   // Garis pemisah
   page.drawLine({
@@ -117,7 +132,7 @@ export async function generateSuratPdf(options: {
 
   // --- Isi Surat ---
   writeLine(
-    `Yang bertanda tangan di bawah ini, ${labelKepala} ${tenantNama}, Kecamatan ${tenantKecamatan}, Kabupaten ${tenantKabupaten}, menerangkan bahwa:`,
+    `Yang bertanda tangan di bawah ini, ${labelKepala} ${tenantNama}, menerangkan bahwa:`,
     10,
     false,
     y
@@ -144,29 +159,30 @@ export async function generateSuratPdf(options: {
 
   y -= 10;
   writeLine(
-    `Bahwa nama tersebut di atas benar berdomisili di ${labelSubWilayah} ${pemohonSubWilayah ?? "-"}, ${labelEntitas} ${tenantNama}. Surat keterangan ini dipergunakan untuk: ${keperluan}.`,
+    `Bahwa nama tersebut di atas benar berdomisili di ${labelEntitas} ${tenantNama}${pemohonSubWilayah ? `, ${labelSubWilayah} ${pemohonSubWilayah}` : ""}. Surat keterangan ini dipergunakan untuk: ${keperluan}.`,
     10,
     false,
     y
   );
   y -= 40;
 
-  // --- Tanda Tangan & QR Code ---
-  // QR Code (kiri)
-  writeLine("QR Code Verifikasi", 8, false, y, marginX);
-  // Note: QR code image embedding requires loading image into pdf-doc.
-  // For MVP, we show the QR token text and instruct to embed via R2/Public URL.
-  writeLine(`Token: ${options.qrCodeDataUrl?.slice(0, 50)}...`, 8, false, y - 15, marginX);
+  // --- QR Code (kiri) & Tanda Tangan (kanan) ---
+  const qrBase64 = qrCodeDataUrl.split(",")[1] ?? "";
+  const qrImage = await pdfDoc.embedPng(Buffer.from(qrBase64, "base64"));
+  const qrSize = 90;
+  page.drawImage(qrImage, { x: marginX, y: y - qrSize + 10, width: qrSize, height: qrSize });
+  writeLine("Pindai untuk verifikasi", 8, false, y - qrSize, marginX);
 
-  y -= 40;
-
-  writeLine(`${tenantNama}, ${tanggalTerbit}`, 10, false, y);
-  y -= 20;
-  writeLine(`${pejabatJabatan} ${tenantNama}`, 10, false, y);
-  y -= 35;
-  writeLine(pejabatNama, 10, true, y);
-  y -= 12;
-  writeLine(`NIP. ${pejabatNip}`, 10, false, y);
+  const sigX = width - marginX - 200;
+  writeLine(`${tenantNama}, ${tanggalTerbit}`, 10, false, y, sigX);
+  y -= 16;
+  writeLine(`${pejabatJabatan} ${tenantNama}`, 10, false, y, sigX);
+  y -= 60;
+  writeLine(pejabatNama, 10, true, y, sigX);
+  if (pejabatNip && pejabatNip !== "-") {
+    y -= 12;
+    writeLine(`NIP. ${pejabatNip}`, 10, false, y, sigX);
+  }
 
   const pdfBytes = await pdfDoc.save();
   return Buffer.from(pdfBytes);
@@ -201,6 +217,7 @@ export async function generateSuratPdfWithHash(options: {
   pejabatJabatan: string;
   pejabatNip: string;
   qrCodeDataUrl: string;
+  tanggalDibuat?: Date;
 }): Promise<{ buffer: Buffer; documentHash: string }> {
   const buffer = await generateSuratPdf(options);
   const documentHash = computeDocumentHash(buffer);
