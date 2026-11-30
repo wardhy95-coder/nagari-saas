@@ -3,6 +3,8 @@ import { db } from "@/db/index";
 import { tenantDesa, penduduk, suratKeluar, pengguna, peran, logAktivitas } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 
+const PLATFORM_SLUG_NAGARI = process.env.PLATFORM_TENANT_SLUG || "platform";
+
 export type NagariRow = {
   id: string;
   nama: string;
@@ -16,7 +18,7 @@ export type NagariRow = {
 
 /** Ringkasan semua nagari. Hitungan per nagari dijalankan dalam withTenant() agar RLS berlaku. */
 export async function getSuperadminData() {
-  const tenants = await db
+  const semua = await db
     .select({
       id: tenantDesa.id,
       nama: tenantDesa.nama,
@@ -26,6 +28,7 @@ export async function getSuperadminData() {
     })
     .from(tenantDesa)
     .orderBy(desc(tenantDesa.createdAt));
+  const tenants = semua.filter((t) => t.slug !== PLATFORM_SLUG_NAGARI);
 
   const rows: NagariRow[] = await Promise.all(
     tenants.map(async (t) =>
@@ -170,4 +173,30 @@ export async function getAuditData(opts: { tenantId?: string; event?: string; li
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, limit),
   };
+}
+
+export type NagariAdminRow = {
+  id: string;
+  nama: string;
+  slug: string;
+  kode: string;
+  jenis: string;
+  aktif: boolean;
+};
+
+export async function getNagariAdminList(): Promise<NagariAdminRow[]> {
+  const rows = await db
+    .select({
+      id: tenantDesa.id,
+      nama: tenantDesa.nama,
+      slug: tenantDesa.slugSubdomain,
+      kode: tenantDesa.kodeKemendagri,
+      jenis: tenantDesa.jenisEntitas,
+      aktif: tenantDesa.statusAktif,
+    })
+    .from(tenantDesa)
+    .orderBy(tenantDesa.nama);
+  return rows
+    .filter((r) => r.slug !== PLATFORM_SLUG_NAGARI)
+    .map((r) => ({ ...r, jenis: r.jenis as string }));
 }

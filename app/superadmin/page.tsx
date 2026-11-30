@@ -80,6 +80,10 @@ export default async function SuperadminPage() {
             <p className="mt-1 text-sm text-slate-600">Ringkasan seluruh nagari di platform.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href="/superadmin/nagari" className="btn-ghost gap-2">
+              <Landmark className="h-4 w-4" />
+              Kelola Nagari
+            </Link>
             <Link href="/superadmin/audit" className="btn-ghost gap-2">
               <ScrollText className="h-4 w-4" />
               Log Audit

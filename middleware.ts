@@ -67,7 +67,7 @@ export async function middleware(request: NextRequest) {
   try {
     const cached = await redis.get(`tenant:slug:${slug}`);
     if (cached) {
-      const parsed = JSON.parse(cached as string);
+      const parsed = typeof cached === 'string' ? JSON.parse(cached) : (cached as { id: string });
       tenantId = parsed.id as string;
     }
   } catch {

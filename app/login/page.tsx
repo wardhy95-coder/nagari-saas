@@ -193,16 +193,6 @@ export default function LoginPage() {
                 {loading ? "Memproses..." : "Masuk"}
               </button>
             </form>
-
-            <p className="mt-6 text-center text-sm text-slate-600">
-              Belum memiliki akun?{" "}
-              <a
-                href="/register"
-                className="font-semibold text-brand-500 hover:text-brand-600 hover:underline"
-              >
-                Daftar
-              </a>
-            </p>
           </div>
 
           <p className="mt-4 text-center text-xs text-slate-400">
