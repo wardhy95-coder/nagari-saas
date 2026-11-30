@@ -69,6 +69,10 @@ const PLATFORM_SLUG = process.env.PLATFORM_TENANT_SLUG || "platform";
  */
 function tautanNagari(slug: string, host: string) {
   const hostname = host.split(":")[0];
+  // Codespaces: server melihat host "localhost", padahal browser memakai URL *.app.github.dev.
+  if (process.env.CODESPACES === "true") {
+    return `/login?sebagai=warga&nagari=${encodeURIComponent(slug)}`;
+  }
   const port = host.includes(":") ? `:${host.split(":")[1]}` : "";
   if (hostname === "localhost" || hostname.endsWith(".localhost")) {
     return `http://${slug}.localhost${port}/login?sebagai=warga`;
@@ -93,7 +97,8 @@ async function getNagariAktif() {
 }
 
 export default async function LandingPage() {
-  const host = (await headers()).get("host") ?? "localhost:3000";
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const nagariAktif = await getNagariAktif();
   return (
     <div className="min-h-screen bg-canvas">
