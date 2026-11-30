@@ -318,6 +318,51 @@ export async function deletePenduduk(id: string) {
 }
 
 /**
+ * Koreksi: kembalikan status MENINGGAL/PINDAH menjadi HIDUP (mis. salah catat mutasi).
+ * Wajib: requireAuth('penduduk:delete') (izin tertinggi), withTenant, audit log UPDATE_PENDUDUK.
+ */
+export async function kembalikanStatusHidup(id: string) {
+  const auth = await requireAuth(PERMISSION.PENDUDUK_DELETE);
+  const tenantId = auth.tenantId;
+
+  return await withTenant(tenantId, async (tx) => {
+    const [row] = await tx
+      .select({ statusHidup: penduduk.statusHidup })
+      .from(penduduk)
+      .where(and(eq(penduduk.id, id), eq(penduduk.tenantId, tenantId), isNull(penduduk.deletedAt)))
+      .limit(1);
+    if (!row) throw new Error("Penduduk tidak ditemukan.");
+    if (row.statusHidup === "HIDUP") throw new Error("Penduduk sudah berstatus HIDUP.");
+
+    const hasil = await tx
+      .update(penduduk)
+      .set({ statusHidup: "HIDUP", updatedAt: new Date() })
+      .where(
+        and(
+          eq(penduduk.id, id),
+          eq(penduduk.tenantId, tenantId),
+          eq(penduduk.statusHidup, row.statusHidup)
+        )
+      )
+      .returning({ id: penduduk.id });
+    if (hasil.length === 0) throw new Error("Status berubah oleh pengguna lain. Muat ulang.");
+
+    await tx.insert(logAktivitas).values({
+      tenantId,
+      userId: auth.pengguna.id,
+      actorRole: auth.role,
+      eventType: "UPDATE_PENDUDUK" as any,
+      targetTable: "penduduk",
+      targetId: id,
+      oldValues: { statusHidup: row.statusHidup },
+      newValues: { statusHidup: "HIDUP", aksi: "KOREKSI_STATUS_HIDUP" },
+    });
+
+    return { success: true };
+  });
+}
+
+/**
  * Dekripsi dan lihat NIK utuh.
  * Wajib: requireAuth('penduduk:decrypt_nik'), withTenant, audit log DECRYPT_NIK.
  */

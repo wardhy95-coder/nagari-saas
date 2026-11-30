@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getPendudukList } from "@/app/kependudukan/penduduk/actions";
-import { deletePenduduk } from "@/app/kependudukan/penduduk/actions";
+import { deletePenduduk, kembalikanStatusHidup } from "@/app/kependudukan/penduduk/actions";
 import { viewNikFull } from "@/app/kependudukan/penduduk/actions";
 import { FormPenduduk } from "@/components/kependudukan/FormPenduduk";
 import { ImportPendudukDialog } from "@/components/kependudukan/ImportPendudukDialog";
@@ -200,9 +200,10 @@ export function DataGridPenduduk({
         await deletePenduduk(confirmAction.id);
         toast({ title: "Berhasil", description: "Penduduk dihapus." });
       } else {
+        await kembalikanStatusHidup(confirmAction.id);
         toast({
           title: "Berhasil",
-          description: `Status ${confirmAction.namaLengkap} diperbarui.`,
+          description: `Status ${confirmAction.namaLengkap} dikembalikan ke HIDUP.`,
         });
       }
       setConfirmAction(null);
