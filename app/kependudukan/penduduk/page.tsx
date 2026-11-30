@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { DataGridPenduduk } from "@/components/kependudukan/DataGridPenduduk";
-import { FormPenduduk } from "@/components/kependudukan/FormPenduduk";
 import { getPendudukFilterOptions } from "@/app/kependudukan/penduduk/actions";
 
 export default async function PendudukPage() {
@@ -34,7 +33,6 @@ export default async function PendudukPage() {
         <p className="max-w-xl text-slate-600">
           Kelola data kependudukan nagari. NIK ditampilkan masked dan hanya dibuka lewat audit.
         </p>
-        <FormPenduduk tenantId={tenantId} options={options} />
       </div>
 
       <DataGridPenduduk tenantId={tenantId} options={options} />

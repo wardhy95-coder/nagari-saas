@@ -43,6 +43,7 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 - [ ] Tambah jorong, RW, RT; nama/nomor kembar ditolak dengan pesan jelas.
 - [ ] Hapus wilayah kosong berhasil (wali nagari); yang masih berisi ditolak.
 - [ ] Wilayah baru muncul di formulir dan filter penduduk.
+- [ ] Ubah nama jorong, nomor RW, dan nomor RT (ikon pensil); duplikat ditolak.
 
 ## 5. Surat (alur persetujuan dan PDF)
 
@@ -62,6 +63,8 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 ## 7. Restyle halaman data dan verifikasi
 
 - [ ] `/kependudukan/penduduk` dan `/kependudukan/mutasi`: tampilan baru, data dan tombol tambah masih berfungsi.
+- [ ] Penduduk: hanya satu tombol "Tambah Penduduk"; halaman 2 tidak kosong (butuh >20 data); mencari NIK utuh menemukan orangnya.
+- [ ] Penduduk: ubah status hidup (Meninggal/Pindah) lewat dialog konfirmasi belum mengubah data (kode lama hanya menampilkan notifikasi); catat bila ingin diperbaiki.
 - [ ] `/surat`: filter jenis/status dan tombol Sebelumnya/Berikutnya benar-benar memfilter; tautan PDF muncul untuk surat Selesai.
 - [ ] `/surat/buat`: pilih jenis, cari pemohon, isi keperluan, Buat Surat, lalu otomatis pindah ke halaman detail surat.
 - [ ] `/verify`: tempel token atau tautan, lalu masuk ke hasil. Token tidak valid menampilkan pesan, bukan error.

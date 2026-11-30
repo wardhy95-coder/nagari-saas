@@ -189,33 +189,9 @@ export function DataGridPenduduk({
     [options.rt]
   );
 
-  const filteredData = useMemo(() => {
-    let result = data;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(
-        (d) =>
-          (d.namaLengkap ?? "").toLowerCase().includes(q) ||
-          (d.nikMasked ?? "").includes(q) ||
-          (d.nikHash ?? "").includes(q)
-      );
-    }
-    if (subWilayahFilter) {
-      result = result.filter((d) => d.subWilayahId === subWilayahFilter);
-    }
-    if (sukuFilter) {
-      result = result.filter((d) => d.suku === sukuFilter);
-    }
-    if (statusHidupFilter) {
-      result = result.filter((d) => d.statusHidup === statusHidupFilter);
-    }
-    return result;
-  }, [data, searchQuery, subWilayahFilter, sukuFilter, statusHidupFilter]);
-
-  const paginatedData = useMemo(() => {
-    const start = pageIndex * pageSize;
-    return filteredData.slice(start, start + pageSize);
-  }, [filteredData, pageIndex, pageSize]);
+  // Pencarian, filter, dan paginasi sudah dilakukan di server (getPendudukList);
+  // memfilter/mengiris ulang di klien membuat halaman 2 kosong dan pencarian NIK utuh hilang.
+  const paginatedData = data;
 
   const handleConfirmAction = async () => {
     if (!confirmAction) return;
@@ -372,7 +348,7 @@ export function DataGridPenduduk({
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="card-soft overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
