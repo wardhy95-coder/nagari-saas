@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   Building2,
   Users,
@@ -11,6 +12,8 @@ import {
 } from "lucide-react";
 import { getLocalSuperadminConfig } from "@/lib/superadmin-mode";
 import { getSuperadminData } from "@/lib/superadmin-data";
+import { getCurrentSession } from "@/lib/auth-session";
+import { PERAN_AGREGAT } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +21,11 @@ const config = getLocalSuperadminConfig();
 const isLocal = config.enabled;
 
 export default async function SuperadminPage() {
+  const session = await getCurrentSession();
+  if ((session?.user as { role?: string } | undefined)?.role !== PERAN_AGREGAT.SUPER_ADMIN_NASIONAL) {
+    redirect("/login");
+  }
+
   let d: Awaited<ReturnType<typeof getSuperadminData>> | null = null;
   let gagal = false;
   try {
