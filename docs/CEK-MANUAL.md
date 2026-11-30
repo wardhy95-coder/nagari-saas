@@ -1,0 +1,68 @@
+# Daftar cek manual
+
+Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau di-typecheck
+(lingkungan pembuat tidak punya `node_modules`). Urutan uji disusun dari yang paling mendasar.
+
+## 0. Persiapan (wajib, sekali)
+
+- [ ] `git pull origin main`, lalu `npm install --legacy-peer-deps`.
+- [ ] `npx tsc --noEmit` dan `npm run build`: catat semua error tipe dan kirim ke pembuat.
+- [ ] Tambah nilai enum log (JANGAN `db:push`), jalankan satu per satu:
+  `CREATE_DRAFT`, `UPDATE_SURAT`, `DELETE_SURAT`, `APPROVE_SURAT`, `PRINT_PDF`,
+  `SUBMIT_SURAT`, `CHECK_SURAT`, `REJECT_SURAT`
+  ```bash
+  psql "$DATABASE_URL" -c "ALTER TYPE event_log_enum ADD VALUE IF NOT EXISTS 'NAMA_NILAI';"
+  ```
+- [ ] Restart: `pkill -f next-server; pkill -f "next dev"; npm run dev`.
+
+## 1. Landing dan login
+
+- [ ] `/`: hanya satu tombol "Masuk Pengawas" (kanan atas) dan satu "Masuk sebagai Warga" + satu "Verifikasi Surat (QR)".
+- [ ] Kata "tenant" tidak muncul lagi; link "Daftar" di `/login` sudah hilang.
+- [ ] Login superadmin (`superadmin@local.test`) masuk ke `/superadmin`.
+
+## 2. Dashboard pengawas (`/superadmin`)
+
+- [ ] Kartu ringkasan dan tabel nagari tampil; "Platform Nasional" tidak ikut terhitung.
+- [ ] Logout, lalu buka `/superadmin`: harus dilempar ke `/login`.
+- [ ] `/superadmin/pengguna`: tambah pengguna baru, lalu login dengan akun itu.
+- [ ] Reset sandi pada `operator@ujicoba.id`, lalu login (memperbaiki 4 akun uji lama).
+- [ ] Nonaktifkan pengguna: sesinya terputus; akun sendiri tidak bisa dinonaktifkan.
+- [ ] `/superadmin/nagari`: tambah nagari uji; cek jenis surat bawaan terisi dan `<slug>.localhost:3000` dikenali.
+      Jika Redis tidak terjangkau, pesan peringatan harus muncul.
+- [ ] Nonaktifkan nagari uji: subdomainnya tidak lagi dikenali.
+- [ ] `/superadmin/audit`: filter nagari dan jenis aktivitas bekerja; aksi di atas muncul sebagai "Ubah profil/pengguna".
+
+## 3. Dashboard nagari (`/kependudukan`)
+
+- [ ] Angka kartu cocok dengan data (penduduk hidup, KK, mutasi bulan ini, surat menunggu).
+- [ ] Tiga grafik tampil (juga saat data kosong); aktivitas terkini terisi.
+- [ ] Sidebar: nama nagari dan peran sesuai akun; tombol Keluar benar-benar mengakhiri sesi.
+- [ ] Tanpa login, `/kependudukan` dan `/surat` mengarah ke `/login`.
+
+## 4. Wilayah (`/kependudukan/wilayah`)
+
+- [ ] Tambah jorong, RW, RT; nama/nomor kembar ditolak dengan pesan jelas.
+- [ ] Hapus wilayah kosong berhasil (wali nagari); yang masih berisi ditolak.
+- [ ] Wilayah baru muncul di formulir dan filter penduduk.
+
+## 5. Surat (alur persetujuan dan PDF)
+
+- [ ] Buat surat (sebelumnya gagal karena enum), lalu di halaman detail: Ajukan, Tandai Diperiksa, Setujui & Terbitkan.
+- [ ] Tolak (isi alasan), lalu Kembalikan ke Draft.
+- [ ] Peran operator tidak melihat tombol periksa/setujui/tolak.
+- [ ] Unduh PDF: QR tampil, NIK utuh, header `X-Document-Hash-Match: true`.
+- [ ] Cek `dataSnapshot` di DB: tidak ada NIK polos (hanya `nikEncrypted` dan `nikMasked`).
+- [ ] Audit log mencatat `DECRYPT_NIK` dan `PRINT_PDF` pada tiap unduhan.
+- [ ] Verifikasi QR (`/verify/<token>`) memberi hasil valid untuk surat selesai.
+
+## 6. Profil (`/kependudukan/profil`)
+
+- [ ] Ubah nama: tersimpan, sidebar dan tabel pengguna ikut berubah.
+- [ ] Ganti kata sandi: login ulang dengan sandi baru; perangkat lain keluar.
+
+## Catatan yang masih terbuka
+
+- Cara membuat tabel auth pada database kosong belum diselidiki (jangan pakai `db:push`).
+- Ubah nama wilayah belum ada.
+- Memuat cache Redis `tenant:slug:<slug>` di luar fitur Kelola Nagari masih manual.
