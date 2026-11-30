@@ -9,6 +9,7 @@ import {
   Lock,
   ArrowUpRight,
   Home,
+  ScrollText,
 } from "lucide-react";
 import { getLocalSuperadminConfig } from "@/lib/superadmin-mode";
 import { getSuperadminData } from "@/lib/superadmin-data";
@@ -78,10 +79,16 @@ export default async function SuperadminPage() {
             <h1 className="text-2xl font-bold text-navy sm:text-3xl">Dashboard Pengawas</h1>
             <p className="mt-1 text-sm text-slate-600">Ringkasan seluruh nagari di platform.</p>
           </div>
-          <Link href="/superadmin/pengguna" className="btn-primary gap-2">
-            <Users className="h-4 w-4" />
-            Kelola Pengguna
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/superadmin/audit" className="btn-ghost gap-2">
+              <ScrollText className="h-4 w-4" />
+              Log Audit
+            </Link>
+            <Link href="/superadmin/pengguna" className="btn-primary gap-2">
+              <Users className="h-4 w-4" />
+              Kelola Pengguna
+            </Link>
+          </div>
         </div>
 
         {gagal || !d ? (

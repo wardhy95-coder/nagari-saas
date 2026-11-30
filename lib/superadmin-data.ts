@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db/index";
-import { tenantDesa, penduduk, suratKeluar, pengguna, peran } from "@/db/schema";
+import { tenantDesa, penduduk, suratKeluar, pengguna, peran, logAktivitas } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 
 export type NagariRow = {
@@ -120,5 +120,54 @@ export async function getPenggunaData() {
     nagari: tenants
       .filter((t) => t.slug !== PLATFORM_SLUG)
       .map((t) => ({ id: t.id, nama: t.nama })),
+  };
+}
+
+export type AuditRow = {
+  id: string;
+  nagari: string;
+  eventType: string;
+  actorRole: string;
+  targetTable: string | null;
+  createdAt: Date;
+};
+
+/** Log aktivitas lintas nagari (terbaru dulu). Filter opsional per nagari. */
+export async function getAuditData(opts: { tenantId?: string; event?: string; limit?: number }) {
+  const limit = Math.min(Math.max(opts.limit ?? 100, 1), 500);
+  const all = await db
+    .select({ id: tenantDesa.id, nama: tenantDesa.nama })
+    .from(tenantDesa)
+    .orderBy(tenantDesa.nama);
+  const targets = opts.tenantId ? all.filter((t) => t.id === opts.tenantId) : all;
+
+  const lists = await Promise.all(
+    targets.map((t) =>
+      withTenant(t.id, async (tx) => {
+        const conds = [eq(logAktivitas.tenantId, t.id)];
+        if (opts.event) conds.push(eq(logAktivitas.eventType, opts.event as any));
+        const rows = await tx
+          .select({
+            id: logAktivitas.id,
+            eventType: logAktivitas.eventType,
+            actorRole: logAktivitas.actorRole,
+            targetTable: logAktivitas.targetTable,
+            createdAt: logAktivitas.createdAt,
+          })
+          .from(logAktivitas)
+          .where(and(...conds))
+          .orderBy(desc(logAktivitas.createdAt))
+          .limit(limit);
+        return rows.map((r): AuditRow => ({ ...r, eventType: r.eventType as string, nagari: t.nama }));
+      })
+    )
+  );
+
+  return {
+    nagari: all,
+    rows: lists
+      .flat()
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit),
   };
 }
