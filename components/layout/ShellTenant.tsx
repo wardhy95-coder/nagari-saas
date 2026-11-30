@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { useState } from "react";
 import {
   Menu,
@@ -189,7 +190,13 @@ export function ShellTenant({
             </div>
           </div>
           <button
-            onClick={() => window.location.assign("/login")}
+            onClick={async () => {
+              try {
+                await authClient.signOut();
+              } finally {
+                window.location.assign("/login");
+              }
+            }}
             className="btn-ghost w-full justify-between"
           >
             Keluar
