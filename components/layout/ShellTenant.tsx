@@ -13,6 +13,7 @@ import {
   FilePlus,
   QrCode,
   MapPin,
+  UserCircle,
   LogOut,
   Building2,
   type LucideIcon,
@@ -57,6 +58,10 @@ const navGroups: NavGroup[] = [
       { href: "/surat/buat", label: "Buat Surat", icon: FilePlus },
       { href: "/verify", label: "Verifikasi QR", icon: QrCode },
     ],
+  },
+  {
+    title: "Akun",
+    items: [{ href: "/kependudukan/profil", label: "Profil", icon: UserCircle }],
   },
 ];
 
