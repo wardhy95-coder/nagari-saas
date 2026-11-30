@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { eq } from "drizzle-orm";
+import { db } from "@/db/index";
+import { tenantDesa } from "@/db/schema";
 import {
   ArrowRight,
   Building2,
@@ -52,7 +56,45 @@ const security = [
   },
 ];
 
-export default function LandingPage() {
+export const dynamic = "force-dynamic";
+
+const TENANT_DOMAIN_SUFFIX = process.env.TENANT_DOMAIN_SUFFIX || "desa.id";
+const PLATFORM_SLUG = process.env.PLATFORM_TENANT_SLUG || "platform";
+
+/**
+ * Tautan masuk ke sebuah nagari:
+ * - host *.localhost  -> subdomain lokal
+ * - host produksi     -> subdomain produksi
+ * - host lain (mis. Codespaces) -> halaman yang sama dengan ?nagari=<slug> (cookie dev, hanya non-produksi)
+ */
+function tautanNagari(slug: string, host: string) {
+  const hostname = host.split(":")[0];
+  const port = host.includes(":") ? `:${host.split(":")[1]}` : "";
+  if (hostname === "localhost" || hostname.endsWith(".localhost")) {
+    return `http://${slug}.localhost${port}/login?sebagai=warga`;
+  }
+  if (hostname.endsWith(`.${TENANT_DOMAIN_SUFFIX}`)) {
+    return `https://${slug}.${TENANT_DOMAIN_SUFFIX}/login?sebagai=warga`;
+  }
+  return `/login?sebagai=warga&nagari=${encodeURIComponent(slug)}`;
+}
+
+async function getNagariAktif() {
+  try {
+    const rows = await db
+      .select({ nama: tenantDesa.nama, slug: tenantDesa.slugSubdomain })
+      .from(tenantDesa)
+      .where(eq(tenantDesa.statusAktif, true))
+      .orderBy(tenantDesa.nama);
+    return rows.filter((r) => r.slug !== PLATFORM_SLUG);
+  } catch {
+    return [];
+  }
+}
+
+export default async function LandingPage() {
+  const host = (await headers()).get("host") ?? "localhost:3000";
+  const nagariAktif = await getNagariAktif();
   return (
     <div className="min-h-screen bg-canvas">
       {/* Header */}
@@ -65,7 +107,7 @@ export default function LandingPage() {
             <span className="text-lg font-bold text-navy">Nagari SaaS</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/login" className="btn-primary">
+            <Link href="/login?sebagai=pengawas" className="btn-primary">
               Masuk Pengawas
             </Link>
           </div>
@@ -93,7 +135,10 @@ export default function LandingPage() {
               </p>
 
               <div className="flex flex-col gap-3 sm:flex-row">
-                <Link href="/login" className="btn-primary gap-2 px-6 py-3">
+                <Link
+                  href={nagariAktif[0] ? tautanNagari(nagariAktif[0].slug, host) : "/login?sebagai=warga"}
+                  className="btn-primary gap-2 px-6 py-3"
+                >
                   <ArrowRight className="h-4 w-4" />
                   Masuk sebagai Warga
                 </Link>
@@ -134,25 +179,24 @@ export default function LandingPage() {
               </p>
 
               <div className="space-y-3">
-                <Link
-                  href="http://nagari-ujicoba.localhost:3000/kependudukan"
-                  className="group flex items-center justify-between rounded-xl border border-navy-100 bg-canvas px-4 py-3 text-left transition hover:border-brand-200 hover:bg-brand-50"
-                >
-                  <div>
-                    <p className="font-semibold tabular-nums text-navy transition group-hover:text-brand-600">
-                      nagari-ujicoba
-                    </p>
-                    <p className="text-xs text-slate-500">Desa Uji Coba • Slug aktif</p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:text-brand-500" />
-                </Link>
-                <div className="flex items-center justify-between rounded-xl border border-dashed border-navy-200 px-4 py-3 opacity-60">
-                  <div>
-                    <p className="font-medium tabular-nums text-slate-400">sungai-pua.desa.id</p>
-                    <p className="text-xs text-slate-400">Contoh produksi</p>
-                  </div>
-                  <span className="text-xs text-slate-400">Tidak tersedia</span>
-                </div>
+                {nagariAktif.length === 0 && (
+                  <p className="rounded-xl border border-dashed border-navy-200 px-4 py-6 text-center text-sm text-slate-500">
+                    Belum ada nagari aktif.
+                  </p>
+                )}
+                {nagariAktif.map((n) => (
+                  <Link
+                    key={n.slug}
+                    href={tautanNagari(n.slug, host)}
+                    className="group flex items-center justify-between rounded-xl border border-navy-100 bg-canvas px-4 py-3 text-left transition hover:border-brand-200 hover:bg-brand-50"
+                  >
+                    <div>
+                      <p className="font-semibold text-navy transition group-hover:text-brand-600">{n.nama}</p>
+                      <p className="text-xs text-slate-500">{n.slug}</p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:text-brand-500" />
+                  </Link>
+                ))}
               </div>
             </div>
           </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import {
   Mail,
@@ -22,7 +23,20 @@ const highlights = [
   "Audit log append-only sesuai UU PDP",
 ];
 
+type Mode = "warga" | "pengawas" | null;
+
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
+  const params = useSearchParams();
+  const sebagai = params.get("sebagai");
+  const mode: Mode = sebagai === "warga" || sebagai === "pengawas" ? sebagai : null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -45,12 +59,23 @@ export default function LoginPage() {
         return;
       }
 
-      router.push(
+      const isPengawas =
         (response.data?.user as { role?: string } | undefined)?.role ===
-          "SUPER_ADMIN_NASIONAL"
-          ? "/superadmin"
-          : "/kependudukan"
-      );
+        "SUPER_ADMIN_NASIONAL";
+
+      // Jalur harus sesuai akun: akun salah jalur dikeluarkan lagi agar tidak "nyasar".
+      if (mode === "warga" && isPengawas) {
+        await authClient.signOut();
+        setError("Akun ini akun pengawas. Gunakan tombol Masuk Pengawas di beranda.");
+        return;
+      }
+      if (mode === "pengawas" && !isPengawas) {
+        await authClient.signOut();
+        setError("Akun ini bukan akun pengawas. Gunakan tombol Masuk sebagai Warga.");
+        return;
+      }
+
+      router.push(isPengawas ? "/superadmin" : "/kependudukan");
       router.refresh();
     } catch (err) {
       setError("Terjadi kesalahan saat login.");
@@ -117,12 +142,16 @@ export default function LoginPage() {
           <div className="rounded-card border border-navy-100 bg-white p-8 shadow-soft">
             <div className="mb-6 flex items-start justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-bold text-navy">Masuk</h1>
+                <h1 className="text-2xl font-bold text-navy">
+                  {mode === "pengawas" ? "Masuk Pengawas" : mode === "warga" ? "Masuk Warga" : "Masuk"}
+                </h1>
                 <p className="mt-1 text-sm text-slate-500">
-                  Akses sistem desa/nagari Anda.
+                  {mode === "pengawas"
+                    ? "Pantau seluruh nagari di platform."
+                    : "Akses sistem desa/nagari Anda."}
                 </p>
               </div>
-              {isLocal && (
+              {isLocal && mode === "pengawas" && (
                 <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1">
                   <span className="h-2 w-2 rounded-full bg-amber-500" />
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">

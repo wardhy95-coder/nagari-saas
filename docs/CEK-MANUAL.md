@@ -75,3 +75,12 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 - Database kosong: `scripts/init-db.sql` kini memuat kolom auth dan enum terbaru (tidak otomatis dijalankan docker-compose; jalankan manual dengan psql, lalu migrasi 001-003 TIDAK perlu diulang). Belum diuji pada database kosong.
 - Ubah nama wilayah belum ada.
 - Memuat cache Redis `tenant:slug:<slug>` di luar fitur Kelola Nagari masih manual.
+
+## 8. Jalur login & tautan nagari
+- [ ] Beranda: "Masuk Pengawas" -> /login?sebagai=pengawas (judul "Masuk Pengawas")
+- [ ] Beranda: "Masuk sebagai Warga" -> /login?sebagai=warga (judul "Masuk Warga")
+- [ ] Akun pengawas di jalur warga -> ditolak + pesan; akun warga di jalur pengawas -> ditolak + pesan
+- [ ] Login pengawas berhasil -> /superadmin; warga -> /kependudukan
+- [ ] Daftar "Pilih Nagari Aktif" dari DB (tanpa nagari platform/nonaktif)
+- [ ] Di Codespaces: klik nagari -> /login?sebagai=warga&nagari=<slug>, lalu /kependudukan jalan (cookie dev_tenant)
+- [ ] Login dari URL https://*.app.github.dev tidak kena error origin

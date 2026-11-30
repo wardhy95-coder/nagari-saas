@@ -23,9 +23,23 @@ const redis = new Redis({
 
 export const runtime = 'experimental-edge';
 
+const SLUG_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const IS_DEV = process.env.NODE_ENV !== 'production';
+
 export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || '';
   const pathname = request.nextUrl.pathname;
+
+  // Khusus development (mis. Codespaces, tanpa subdomain): ?nagari=<slug> disimpan di cookie.
+  const slugParam = request.nextUrl.searchParams.get('nagari');
+  const devSlug =
+    IS_DEV && slugParam && slugParam.length <= 60 && SLUG_REGEX.test(slugParam) ? slugParam : null;
+  const withDevCookie = (res: NextResponse) => {
+    if (devSlug) {
+      res.cookies.set('dev_tenant', devSlug, { path: '/', httpOnly: true, sameSite: 'lax' });
+    }
+    return res;
+  };
 
   // --- Bypass untuk rute yang tidak perlu konteks tenant ---
   if (
@@ -38,7 +52,7 @@ export async function middleware(request: NextRequest) {
     pathname === '/favicon.ico' ||
     pathname === '/robots.txt'
   ) {
-    return NextResponse.next();
+    return withDevCookie(NextResponse.next());
   }
 
   // --- 1. Ekstrak slug subdomain dari Host ---
@@ -53,9 +67,14 @@ export async function middleware(request: NextRequest) {
   else if (host.endsWith(`.${TENANT_DOMAIN_SUFFIX}`)) {
     slug = host.slice(0, -(TENANT_DOMAIN_SUFFIX.length + 1)).split('.')[0];
   }
-  // Khusus development (mis. Codespaces): paksa slug tenant lewat env.
-  if (!slug && process.env.NODE_ENV !== 'production' && process.env.DEV_TENANT_SLUG) {
-    slug = process.env.DEV_TENANT_SLUG;
+  // Khusus development (mis. Codespaces): ?nagari=, cookie dev_tenant, lalu env DEV_TENANT_SLUG.
+  if (!slug && IS_DEV) {
+    const cookieSlug = request.cookies.get('dev_tenant')?.value;
+    slug =
+      devSlug ||
+      (cookieSlug && SLUG_REGEX.test(cookieSlug) ? cookieSlug : null) ||
+      process.env.DEV_TENANT_SLUG ||
+      null;
   }
   // Tidak ada subdomain terdeteksi → arahkan ke halaman pemilihan tenant / landing page
   if (!slug) {
@@ -75,6 +94,24 @@ export async function middleware(request: NextRequest) {
     // Server Action akan menolak karena RLS tidak terpenuhi (tenant_id null).
   }
 
+  // Cache kosong/Redis mati: tanya database lewat endpoint resolve (hanya mengembalikan nagari aktif).
+  if (!tenantId) {
+    try {
+      const res = await fetch(
+        new URL(`/api/tenant/resolve?slug=${encodeURIComponent(slug)}`, request.url)
+      );
+      if (res.ok) {
+        const body = (await res.json()) as { tenantId?: string };
+        if (body.tenantId) {
+          tenantId = body.tenantId;
+          redis.set(`tenant:slug:${slug}`, JSON.stringify({ id: tenantId })).catch(() => {});
+        }
+      }
+    } catch {
+      // abaikan: tenantId tetap kosong
+    }
+  }
+
   // --- 3. Suntikkan header internal ---
   const headers = new Headers(request.headers);
   headers.set('x-tenant-slug', slug);
@@ -82,11 +119,13 @@ export async function middleware(request: NextRequest) {
     headers.set('x-tenant-id', tenantId);
   }
 
-  return NextResponse.next({
-    request: {
-      headers,
-    },
-  });
+  return withDevCookie(
+    NextResponse.next({
+      request: {
+        headers,
+      },
+    })
+  );
 }
 
 export const config = {
