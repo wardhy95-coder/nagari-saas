@@ -7,11 +7,9 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 
 - [ ] `git pull origin main`, lalu `npm install --legacy-peer-deps`.
 - [ ] `npx tsc --noEmit` dan `npm run build`: catat semua error tipe dan kirim ke pembuat.
-- [ ] Tambah nilai enum log (JANGAN `db:push`), jalankan satu per satu:
-  `CREATE_DRAFT`, `UPDATE_SURAT`, `DELETE_SURAT`, `APPROVE_SURAT`, `PRINT_PDF`,
-  `SUBMIT_SURAT`, `CHECK_SURAT`, `REJECT_SURAT`
+- [ ] Jalankan migrasi 003 (kolom auth + nilai enum log; aman diulang, JANGAN `db:push`):
   ```bash
-  psql "$DATABASE_URL" -c "ALTER TYPE event_log_enum ADD VALUE IF NOT EXISTS 'NAMA_NILAI';"
+  psql "$DATABASE_URL" -f db/migrations/003_auth_kolom_dan_enum_log.sql
   ```
 - [ ] Restart: `pkill -f next-server; pkill -f "next dev"; npm run dev`.
 
@@ -71,6 +69,6 @@ Semua perubahan di bawah sudah di-push ke `main`, tetapi belum dijalankan atau d
 
 ## Catatan yang masih terbuka
 
-- Cara membuat tabel auth pada database kosong belum diselidiki (jangan pakai `db:push`).
+- Database kosong: `scripts/init-db.sql` kini memuat kolom auth dan enum terbaru (tidak otomatis dijalankan docker-compose; jalankan manual dengan psql, lalu migrasi 001-003 TIDAK perlu diulang). Belum diuji pada database kosong.
 - Ubah nama wilayah belum ada.
 - Memuat cache Redis `tenant:slug:<slug>` di luar fitur Kelola Nagari masih manual.

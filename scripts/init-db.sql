@@ -17,7 +17,7 @@ CREATE TYPE "public"."jenis_peran_enum" AS ENUM ('WALI_NAGARI', 'SEKRETARIS', 'K
 CREATE TYPE "public"."jenis_surat_klasifikasi" AS ENUM ('SK_KETERANGAN_DOMISILI', 'SK_KETERANGAN_KAWIN', 'SK_KETERANGAN_MENINGGAL', 'SK_KETERANGAN_PENDAPATAN', 'SK_KETERANGAN_TIDAK_MAMPU', 'SK_KETERANGAN_USAHA', 'LAINNYA');
 CREATE TYPE "public"."status_surat_enum" AS ENUM ('DRAFT', 'MENUNGGU_PERIKSA', 'MENUNGGU_TTD', 'SELESAI', 'DITOLAK');
 CREATE TYPE "public"."metode_ttd_surat_enum" AS ENUM ('MANUAL_BASAH', 'INTERNAL_QR', 'PSRE_CERTIFIED');
-CREATE TYPE "public"."event_log_enum" AS ENUM ('DECRYPT_NIK', 'VIEW_NIK_FULL', 'EXPORT_EXCEL_PENDUDUK', 'IMPORT_EXCEL_PENDUDUK', 'TERBIT_SURAT', 'MUTASI_PENDUDUK', 'LOGIN', 'LOGOUT', 'UPDATE_PROFIL', 'CREATE_PENDUDUK', 'UPDATE_PENDUDUK', 'DELETE_PENDUDUK', 'SEED_MASTER', 'SEED_SUPERADMIN');
+CREATE TYPE "public"."event_log_enum" AS ENUM ('DECRYPT_NIK', 'VIEW_NIK_FULL', 'EXPORT_EXCEL_PENDUDUK', 'IMPORT_EXCEL_PENDUDUK', 'TERBIT_SURAT', 'MUTASI_PENDUDUK', 'LOGIN', 'LOGOUT', 'UPDATE_PROFIL', 'CREATE_PENDUDUK', 'UPDATE_PENDUDUK', 'DELETE_PENDUDUK', 'SEED_MASTER', 'SEED_SUPERADMIN', 'CREATE_DRAFT', 'UPDATE_SURAT', 'DELETE_SURAT', 'APPROVE_SURAT', 'PRINT_PDF', 'SUBMIT_SURAT', 'CHECK_SURAT', 'REJECT_SURAT');
 
 -- 2. Wilayah Nasional
 CREATE TABLE IF NOT EXISTS "provinsi" (
@@ -313,6 +313,8 @@ CREATE TABLE IF NOT EXISTS "user" (
   "email_verified" boolean NOT NULL DEFAULT false,
   "name" varchar(255),
   "image" varchar(500),
+  "role" varchar(50),
+  "tenant_id" uuid,
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now()
 );
@@ -354,7 +356,8 @@ CREATE TABLE IF NOT EXISTS "verification" (
   "identifier" varchar(255) NOT NULL,
   "value" varchar(255) NOT NULL,
   "expires_at" timestamptz NOT NULL,
-  "created_at" timestamptz NOT NULL DEFAULT now()
+  "created_at" timestamptz NOT NULL DEFAULT now(),
+  "updated_at" timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS "verification_identifier_idx" ON "verification" ("identifier");
 
